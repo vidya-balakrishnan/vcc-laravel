@@ -1,0 +1,19 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+
+    tmpDir: storage/framework/cache/phpstan
+
+    # Fail on unnecessary @phpstan-ignore comments so suppressions never go stale.
+    reportUnmatchedIgnoredErrors: true
+    checkMissingCallableSignature: true
+    treatPhpDocTypesAsCertain: false

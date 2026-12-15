@@ -1,0 +1,239 @@
+# VCC Laravel
+
+Production foundation for the VCC application, built on **Laravel 13** and **PHP 8.5**.
+No business features exist yet. This repository sets the structure, tooling and the
+**mandatory TDD workflow** that every feature and bug fix must follow.
+
+---
+
+## Requirements
+
+| Tool | Version |
+|---|---|
+| PHP | 8.5.x (extensions: `mbstring`, `xml`/`dom`, `intl`, `bcmath`, `zip`, `curl`, `pdo_sqlite`, plus `pdo_mysql`/`pdo_pgsql` if you use those databases) |
+| Composer | 2.8 or newer |
+| Database | SQLite (default for local and tests), or MySQL 8+/MariaDB 10.6+/PostgreSQL 14+ |
+| Node.js (optional) | 20+, only if you build front-end assets with Vite |
+
+Check your versions:
+
+```bash
+php -v
+composer -V
+php artisan --version
+```
+
+## Installation
+
+```bash
+git clone <repository-url> vcc-laravel
+cd vcc-laravel
+
+composer install
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+php artisan key:generate
+```
+
+## Environment configuration
+
+All configuration is read from environment variables. `.env` is git-ignored and must never
+be committed. `.env.example` lists every variable the app expects, with safe defaults.
+
+Key variables:
+
+| Variable | Purpose |
+|---|---|
+| `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_URL` | Application identity. Set `APP_ENV=production` and `APP_DEBUG=false` in production. |
+| `APP_KEY` | Encryption key, created by `php artisan key:generate`. Keep it secret. |
+| `DB_CONNECTION`, `DB_URL`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Database connection (see below). |
+| `LOG_CHANNEL`, `LOG_STACK`, `LOG_LEVEL` | Logging (Monolog, PSR-3). |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Use the database by default. |
+
+Always read configuration through `config('...')` in application code, never `env()`
+outside the `config/` directory, so `php artisan config:cache` works in production.
+
+## Database setup
+
+**SQLite (default):**
+
+```bash
+touch database/database.sqlite        # Windows: New-Item database/database.sqlite
+php artisan migrate
+php artisan db:seed                   # optional: creates test@example.com
+```
+
+**MySQL / MariaDB / PostgreSQL:** set these in `.env`, then run `php artisan migrate`:
+
+```dotenv
+DB_CONNECTION=mysql        # or mariadb, pgsql, sqlsrv
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=vcc
+DB_USERNAME=vcc
+DB_PASSWORD=secret
+```
+
+Tests never touch your development database. `phpunit.xml` forces an in-memory SQLite
+database, and every Feature test runs inside `RefreshDatabase`.
+
+## Running the application
+
+```bash
+php artisan serve                # http://localhost:8000
+```
+
+Health check: `GET /up` returns HTTP 200 when the app boots.
+
+Optional extras: `composer dev` runs the server, queue worker, log tail and Vite together.
+`npm install && npm run build` builds front-end assets.
+
+## Quality tooling
+
+| Command | What it does |
+|---|---|
+| `composer test` | Runs the Pest suite: Unit, Feature and Architecture tests. Extra arguments are passed through, e.g. `composer test -- --filter=Health`. |
+| `composer analyse` | PHPStan + Larastan at level `max`. |
+| `composer format` | Formats code with Laravel Pint (PER-CS preset plus strict-types rules). |
+| `composer format:check` | Checks formatting without changing files. |
+| `composer check` | The CI gate: `format:check`, then `analyse`, then `test`. Run it before every push. |
+
+You can also call the tools directly: `vendor/bin/pest`, `vendor/bin/phpstan analyse`,
+`vendor/bin/pint`. CI (`.github/workflows/ci.yml`) runs `composer check` on every push
+and pull request.
+
+### Coding standards
+
+- **PER-CS** for coding style, enforced by Pint (`pint.json`). PER-CS 3.1 is the current
+  PHP-FIG version. PHP-CS-Fixer, which Pint runs on, does not have a 3.1 rule set yet, so
+  the `per` preset applies PER-CS 3.0. Follow the 3.1 additions by hand until the tooling
+  supports them: `clone($x)` with parentheses, the `|>` spacing and line-break rules,
+  `{}` for empty closure bodies, and `private` for non-public enum constants.
+- **PSR-1** basic coding standard, and **PSR-4** autoloading (`App\` → `app/`,
+  `Database\Factories\`, `Database\Seeders\`, `Tests\`).
+- **PSR-3** logging: in Actions and Infrastructure, inject `Psr\Log\LoggerInterface`.
+  An architecture test blocks the `Log` facade in those layers.
+- `declare(strict_types=1);` in every PHP file. Pint adds it, and an architecture test
+  checks it.
+- Use typed properties, explicit return types, constructor property promotion,
+  `readonly` classes or properties, and backed enums where they make the code clearer.
+
+---
+
+## Architecture
+
+The standard Laravel structure stays in place. Extra layers live under `app/` and are
+only filled in when they add real value.
+
+```
+app/
+├── Domain/
+│   └── Shared/              Framework-agnostic building blocks: value objects, enums, domain exceptions
+├── Application/
+│   ├── Actions/             One business operation (use case) per class, exposing handle()
+│   ├── DTOs/                final readonly data carriers between layers
+│   └── Contracts/           Interfaces for replaceable implementations (gateways, clients)
+├── Infrastructure/
+│   ├── Persistence/         Database-specific implementations (complex queries, read models)
+│   └── ExternalServices/    HTTP clients and third-party integrations implementing Contracts
+├── Http/
+│   ├── Controllers/         Coordinate request → Action → response. No business logic.
+│   ├── Requests/            Form Requests: validation (rules()) and authorization (authorize())
+│   └── Resources/           API Resources: the shape of every JSON response
+├── Models/                  Eloquent models: persistence, relationships, casts
+├── Policies/                Authorization policies, auto-discovered by Laravel
+└── Providers/               Service container bindings and application bootstrapping
+```
+
+### Dependency rules (enforced by `tests/Arch/ArchitectureTest.php`)
+
+- **Domain** depends on nothing in the app and nothing from HTTP, the database or facades.
+- **Application** never depends on `Http` or `Infrastructure`. It talks to the outside world
+  through `Contracts`, which follows the Dependency Inversion Principle.
+- **Http** never uses `Infrastructure` directly. Controllers never use the `DB` facade.
+- **Contracts** are interfaces. **DTOs** are `final readonly`. **Actions** are `final` and
+  expose `handle()`.
+- Pest's `php`, `security` and `laravel` presets also block debug calls (`dd`, `dump`,
+  `ray`), unsafe functions (`eval`, `md5`, `unserialize`, ...) and naming-convention drift.
+
+### How a typical feature flows
+
+```
+Route → Controller → FormRequest (validate + authorize)
+                   → Action::handle(DTO)  ── uses Models / Contracts
+                   → JsonResource (response)
+```
+
+- Controllers get Actions through constructor or method injection from Laravel's container.
+- Wrap multi-step writes in `DB::transaction(...)` inside the Action.
+- Bind `Contract => Implementation` in `AppServiceProvider::$bindings`, and only when there
+  is a real implementation to swap (a third-party gateway, for example).
+
+### Avoid over-engineering
+
+- No repository layer over Eloquent by default. Models and query scopes are enough.
+  `Infrastructure/Persistence` is for queries that are truly complex or specific to one database.
+- Only create an interface when you have, or clearly expect, more than one implementation,
+  or when you need a test double at an external boundary.
+- Write simple CRUD with standard Laravel. Add an Action once logic is reused or grows
+  beyond basic coordination.
+
+### Security defaults
+
+- `Model::shouldBeStrict()` outside production makes lazy loading, missing attributes and
+  silently discarded non-fillable attributes throw exceptions.
+- Mass assignment uses explicit `#[Fillable]` lists. Never call `Model::unguard()`.
+- `DB::prohibitDestructiveCommands()` in production blocks `migrate:fresh`, `db:wipe` and
+  similar commands.
+- Dates are immutable (`CarbonImmutable`).
+- Validate input in Form Requests. Authorize with Policies. Use Eloquent or the query
+  builder with bound parameters, and never interpolate input into raw SQL.
+- Sensitive attributes such as `password` and `remember_token` are hidden from
+  serialization.
+
+---
+
+## Test-Driven Development (mandatory)
+
+Every feature and every bug fix follows **RED → GREEN → REFACTOR**. No exceptions.
+
+1. **RED**: Write a Pest test that describes the behaviour. Run it
+   (`composer test -- --filter=...`) and **confirm it fails for the expected reason**:
+   an assertion failure or a missing class/route, not a typo or setup error.
+2. **GREEN**: Write the **minimum** code that makes the test pass. Run it again and
+   confirm it passes.
+3. **REFACTOR**: Improve names, extract Actions or DTOs, apply SOLID, and remove
+   duplication while the tests stay green. Then run the relevant suite, and
+   `composer check` before you push.
+
+Rules:
+
+- Never write production code without a failing test that needs it.
+- Never write a whole feature first and add tests afterwards.
+- **Bug fixes** start with a regression test that reproduces the bug and fails. Only then
+  fix it.
+- Test **behaviour** (HTTP responses, database state, events and jobs dispatched, return
+  values), not implementation details such as private methods or which collaborators were
+  called.
+
+### Where tests go
+
+| Suite | Location | Use for |
+|---|---|---|
+| Feature | `tests/Feature` | HTTP endpoints, Actions that touch the database, integration with Laravel. Boots the app and runs with `RefreshDatabase` on in-memory SQLite. |
+| Unit | `tests/Unit` | Pure logic: value objects, enums, DTOs, calculations. Does not boot the framework. |
+| Arch | `tests/Arch` | Structural rules for the codebase. Extend these as new conventions emerge. |
+
+Use **factories** (`database/factories`) to build test data, and Laravel fakes
+(`Http::fake()`, `Queue::fake()`, `Event::fake()`, `Mail::fake()`) at external boundaries.
+
+Example RED test for a future endpoint:
+
+```php
+it('creates a customer', function (): void {
+    $this->postJson('/api/customers', ['name' => 'Acme'])
+        ->assertCreated()
+        ->assertJsonPath('data.name', 'Acme');
+
+    $this->assertDatabaseHas('customers', ['name' => 'Acme']);
+});
+```
