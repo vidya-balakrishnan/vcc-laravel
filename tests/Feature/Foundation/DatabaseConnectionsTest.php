@@ -106,3 +106,15 @@ it('gives up on unreachable legacy servers within seconds, not after the PHP tim
         }
     }
 });
+
+it('talks to OpenAnswer servers in utf8, which their old MySQL understands (utf8mb4 is rejected)', function (): void {
+    $config = databaseConfigWith([]);
+
+    expect($config['connections']['oa'])->charset->toBe('utf8')->collation->toBe('utf8_general_ci');
+});
+
+it('gives up on an unreachable Call Scripter server within seconds', function (): void {
+    $config = databaseConfigWith([]);
+
+    expect($config['connections']['callscripter']['login_timeout'] ?? null)->toBe(5);
+});

@@ -17,6 +17,7 @@ use App\Http\Controllers\Calls\CallCommentController;
 use App\Http\Controllers\Calls\CallController;
 use App\Http\Controllers\Calls\CallMessageController;
 use App\Http\Controllers\Calls\CallRecordingController;
+use App\Http\Controllers\Calls\CallScriptController;
 use App\Http\Controllers\Calls\CallSegmentsController;
 use App\Http\Controllers\CurrentSiteController;
 use App\Http\Controllers\DashboardController;
@@ -49,6 +50,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('messages/{message}', CallMessageController::class)->whereNumber('message')->name('message');
         Route::get('{call}/children', CallChildrenController::class)->name('children');
         Route::get('{call}/segments', CallSegmentsController::class)->name('segments');
+        Route::get('{call}/script', CallScriptController::class)->name('script');
         Route::get('{call}/recording', CallRecordingController::class)->name('recording');
         Route::get('{call}/segments/{segment}/recording', CallRecordingController::class)->where('segment', '[\w.\-]+')->name('segment-recording');
         Route::get('{call}/comment/edit', [CallCommentController::class, 'edit'])->name('comment.edit');

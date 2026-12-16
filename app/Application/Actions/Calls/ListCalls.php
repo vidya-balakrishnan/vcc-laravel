@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Actions\Calls;
 
 use App\Application\Contracts\CallLog;
+use App\Application\Contracts\CallScripts;
 use App\Application\DTOs\Calls\CallFilters;
 use App\Application\DTOs\Calls\CallList;
 use App\Application\DTOs\Calls\CallRecord;
@@ -36,6 +37,7 @@ final readonly class ListCalls
 
     public function __construct(
         private CallLog $calls,
+        private CallScripts $scripts,
         private Cache $cache,
     ) {}
 
@@ -92,6 +94,7 @@ final readonly class ListCalls
             timeZone: $displayZone,
             timeZones: $zones,
             commented: $this->commented($site, $calls),
+            scripted: $this->scripts->withData(array_values(array_filter(array_map(static fn(CallRecord $call): ?string => $call->callId, $calls)))),
         );
     }
 

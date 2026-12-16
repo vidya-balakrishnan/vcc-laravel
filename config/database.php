@@ -10,7 +10,7 @@ use Pdo\Mysql;
 | uses (Web.config connectionStrings). Each one reads <PREFIX>_HOST, _PORT,
 | _DATABASE, _USERNAME and _PASSWORD from the environment and hardcodes nothing.
 */
-$legacyMysql = static fn(string $prefix): array => [
+$legacyMysql = static fn(string $prefix, string $charset = 'utf8mb4', string $collation = 'utf8mb4_unicode_ci'): array => [
     'driver' => 'mysql',
     'url' => env("{$prefix}_URL"),
     'host' => env("{$prefix}_HOST", ''),
@@ -19,8 +19,8 @@ $legacyMysql = static fn(string $prefix): array => [
     'username' => env("{$prefix}_USERNAME", ''),
     'password' => env("{$prefix}_PASSWORD", ''),
     'unix_socket' => '',
-    'charset' => env("{$prefix}_CHARSET", 'utf8mb4'),
-    'collation' => env("{$prefix}_COLLATION", 'utf8mb4_unicode_ci'),
+    'charset' => env("{$prefix}_CHARSET", $charset),
+    'collation' => env("{$prefix}_COLLATION", $collation),
     'prefix' => '',
     'prefix_indexes' => true,
     'strict' => true,
@@ -165,7 +165,8 @@ return [
         */
 
         // oaEntities: OpenAnswer database (per-site overrides come from `sites`).
-        'oa' => $legacyMysql('OA_DB'),
+        // Site OpenAnswer servers run an old MySQL that rejects utf8mb4.
+        'oa' => $legacyMysql('OA_DB', 'utf8', 'utf8_general_ci'),
 
         // xcallyEntities: XCALLY call-center database.
         'xcally' => $legacyMysql('XCALLY_DB'),
@@ -193,6 +194,7 @@ return [
             'prefix_indexes' => true,
             'encrypt' => env('CALLSCRIPTER_DB_ENCRYPT', 'no'),
             'trust_server_certificate' => env('CALLSCRIPTER_DB_TRUST_SERVER_CERTIFICATE', 'false'),
+            'login_timeout' => (int) env('CALLSCRIPTER_DB_TIMEOUT', 5),
         ],
 
     ],

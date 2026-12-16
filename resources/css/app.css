@@ -4,6 +4,9 @@
 @source '../../storage/framework/views/*.php';
 @source '../views';
 
+/* Desktop sidebar folded to an icon rail (class set on <html>, remembered per browser). */
+@custom-variant collapsed (.sidebar-collapsed &);
+
 /*
 | VCC design tokens. Brand blue #007cdb comes from the legacy portal header bar.
 */
@@ -69,7 +72,13 @@
     }
 
     .nav-link {
-        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white;
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white
+            lg:collapsed:justify-center lg:collapsed:px-0;
+    }
+
+    /* Text that disappears when the sidebar is folded (still read by screen readers). */
+    .nav-text {
+        @apply lg:collapsed:sr-only;
     }
 
     .nav-link[aria-current='page'] {

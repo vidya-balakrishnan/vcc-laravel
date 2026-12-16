@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Application\Contracts\CallScripts;
 use App\Application\Contracts\DirectoryAuthenticator;
 use App\Application\Contracts\ReportingUserProvisioner;
 use App\Application\Contracts\SiteAccountDirectory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeCallScripts;
 use Tests\Support\FakeDirectory;
 use Tests\Support\FakeReportingProvisioner;
 use Tests\Support\FakeSiteAccounts;
@@ -38,5 +40,7 @@ pest()->extend(TestCase::class)
         $this->app->instance(ReportingUserProvisioner::class, $this->reporting);
         $this->siteAccounts = new FakeSiteAccounts();
         $this->app->instance(SiteAccountDirectory::class, $this->siteAccounts);
+        $this->scripts = new FakeCallScripts();
+        $this->app->instance(CallScripts::class, $this->scripts);
     })
     ->in('Feature');

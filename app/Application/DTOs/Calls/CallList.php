@@ -12,6 +12,7 @@ final readonly class CallList
     /**
      * @param  list<CallRecord>  $calls  times already in $timeZone
      * @param  array<string, true>  $commented  call ids that have a comment
+     * @param  array<string, true>  $scripted  call ids that have Call Scripter data
      * @param  list<string>  $timeZones
      */
     public function __construct(
@@ -22,6 +23,7 @@ final readonly class CallList
         public string $timeZone,
         public array $timeZones,
         public array $commented,
+        public array $scripted = [],
     ) {}
 
     public function lastPage(): int

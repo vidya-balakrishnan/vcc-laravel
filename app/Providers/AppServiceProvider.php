@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Application\Contracts\CallLog;
 use App\Application\Contracts\CallMessages;
+use App\Application\Contracts\CallScripts;
 use App\Application\Contracts\DirectoryAuthenticator;
 use App\Application\Contracts\RecordingSource;
 use App\Application\Contracts\ReportingUserProvisioner;
@@ -20,6 +21,7 @@ use App\Infrastructure\ExternalServices\PentahoReportingUserProvisioner;
 use App\Infrastructure\Persistence\LegacySiteAccountDirectory;
 use App\Infrastructure\Persistence\OpenAnswerCallMessages;
 use App\Infrastructure\Persistence\ReplicationCallLog;
+use App\Infrastructure\Persistence\SqlServerCallScripts;
 use App\Infrastructure\Security\LegacyCipher;
 use App\Infrastructure\Security\LegacyPasswordHasher;
 use Carbon\CarbonImmutable;
@@ -79,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SiteAccountDirectory::class, LegacySiteAccountDirectory::class);
         $this->app->singleton(CallLog::class, ReplicationCallLog::class);
         $this->app->singleton(CallMessages::class, OpenAnswerCallMessages::class);
+        $this->app->singleton(CallScripts::class, SqlServerCallScripts::class);
         $this->app->singleton(RecordingSource::class, static fn(Application $app): RecordingSource => new HttpRecordingSource(
             http: $app->make(HttpFactory::class),
             logger: $app->make(LoggerInterface::class),

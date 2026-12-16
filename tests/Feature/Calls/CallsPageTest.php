@@ -74,8 +74,8 @@ describe('the call list', function (): void {
         Site::factory()->create(['tz' => 'US/Pacific']);
         $this->calls->call('timed', ['CallStartTime' => '2026-03-02 12:00:00', 'CallEndTime' => '2026-03-02 12:05:00']);
 
-        $this->actingAs($this->admin)->get('/calls?search=timed')->assertSee('Mar 2, 2026 12:00 PM');
-        $this->actingAs($this->admin)->get('/calls?search=timed&tz=US/Pacific')->assertSee('Mar 2, 2026 9:00 AM')->assertSee('US/Pacific (UTC-08:00)');
+        $this->actingAs($this->admin)->get('/calls?search=timed')->assertSeeText('Mar 2, 2026 12:00:00 PM')->assertSeeText('Ended 12:05:00 PM');
+        $this->actingAs($this->admin)->get('/calls?search=timed&tz=US/Pacific')->assertSeeText('Mar 2, 2026 9:00:00 AM')->assertSeeText('Ended 9:05:00 AM')->assertSee('US/Pacific (UTC-08:00)');
     });
 
     it('filters by a date range in the chosen time zone', function (): void {
@@ -119,7 +119,7 @@ describe('the call list', function (): void {
         $this->calls->call('xfer', ['Patched' => 'Y'])->call('xfer-leg', ['ParentCallID' => 'xfer', 'DOD' => '8005559999']);
         CallComment::query()->create(['vcc_unique_id' => 'mine.1', 'comment' => 'Called back', 'site' => $this->site->id, 'updated_by' => 'x']);
 
-        $this->actingAs($this->admin)->get('/calls')->assertSee('Survey transfer')->assertSee('Edit comment');
+        $this->actingAs($this->admin)->get('/calls')->assertSee('Survey Xfer')->assertSee('Edit comment');
     });
 });
 
@@ -150,6 +150,45 @@ describe('call details', function (): void {
             ->assertSee('Service request')->assertSee('Caller name')->assertSee('&lt;b&gt;Sam&lt;/b&gt;', false)->assertSee('Pat');
         $this->actingAs($this->client)->get('/calls/messages/42')->assertNotFound();
         $this->actingAs($this->client)->get('/calls/messages/99')->assertNotFound();
+    });
+
+    it('explains when the OpenAnswer server cannot be read', function (): void {
+        $this->messages->unavailable();
+
+        $this->actingAs($this->client)->get('/calls/messages/41', ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertStatus(503)->assertSee('could not be loaded from OpenAnswer');
+    });
+});
+
+describe('Call Scripter fields (.NET ViewCSData)', function (): void {
+    it('shows the script icon only on calls that have script data', function (): void {
+        $this->scripts->add('mine.1', ['Caller name' => 'Sam']);
+
+        $this->actingAs($this->admin)->get('/calls')->assertOk()
+            ->assertSee(route('calls.script', 'mine.1'), false)
+            ->assertDontSee(route('calls.script', 'theirs.1'), false);
+    });
+
+    it('checks only the calls on the page, not manual entries', function (): void {
+        $this->actingAs($this->admin)->get('/calls');
+
+        expect($this->scripts->checked)->toBe([['mine.1', 'theirs.1']]);
+    });
+
+    it('shows the script fields of a call, escaped, to its account only (.NET had no checks)', function (): void {
+        $this->scripts->add('mine.1', ['Caller name' => '<b>Sam</b>', 'Reason' => 'Leak'])->add('theirs.1', ['Secret' => 'x']);
+
+        $this->actingAs($this->client)->get('/calls/mine.1/script')->assertOk()
+            ->assertSee('Caller name')->assertSee('&lt;b&gt;Sam&lt;/b&gt;', false)->assertSee('Leak');
+        $this->actingAs($this->client)->get('/calls/theirs.1/script')->assertNotFound();
+    });
+
+    it('explains when Call Scripter cannot be reached', function (): void {
+        $this->scripts->unavailable();
+
+        $this->actingAs($this->admin)->get('/calls')->assertOk()->assertDontSee(route('calls.script', 'mine.1'), false);
+        $this->actingAs($this->admin)->get('/calls/mine.1/script', ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertStatus(503)->assertSee('Call Scripter is not available right now');
     });
 });
 

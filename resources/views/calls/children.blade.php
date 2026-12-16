@@ -12,7 +12,7 @@
                 @if ($children === [])
                     <p class="text-sm text-slate-500">No transferred calls yet. The transfer may still be in progress.</p>
                 @else
-                    <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                    <div class="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
                         <table class="min-w-full divide-y divide-slate-200 text-sm">
                             <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 <tr>

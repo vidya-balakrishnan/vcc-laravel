@@ -212,7 +212,8 @@ const loadFragment = async (url, target) => {
     target.innerHTML = '<p class="text-sm text-slate-500">Loading…</p>';
     try {
         const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' } });
-        target.innerHTML = response.ok ? await response.text() : '<p class="text-sm text-rose-600">This could not be loaded. Please try again.</p>';
+        // 503 carries a readable explanation (e.g. OpenAnswer or Call Scripter is down).
+        target.innerHTML = response.ok || response.status === 503 ? await response.text() : '<p class="text-sm text-rose-600">This could not be loaded. Please try again.</p>';
     } catch {
         target.innerHTML = '<p class="text-sm text-rose-600">This could not be loaded. Check your connection and try again.</p>';
     }
@@ -271,3 +272,20 @@ document.querySelector('[data-player]')?.addEventListener('close', (event) => {
     audio.removeAttribute('src');
     audio.load();
 });
+
+// Fold the desktop sidebar to icons; remembered in this browser.
+const syncSidebarToggle = () => {
+    const collapsed = document.documentElement.classList.contains('sidebar-collapsed');
+    document.querySelectorAll('[data-sidebar-toggle]').forEach((button) => {
+        button.setAttribute('aria-expanded', String(!collapsed));
+        button.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+        button.querySelector('[data-sidebar-toggle-label]').textContent = button.title;
+    });
+};
+document.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-sidebar-toggle], [data-sidebar-toggle-chip]')) return;
+    const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+    try { localStorage.setItem('vcc.sidebar', collapsed ? 'collapsed' : 'expanded'); } catch {}
+    syncSidebarToggle();
+});
+syncSidebarToggle();

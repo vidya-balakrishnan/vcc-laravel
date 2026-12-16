@@ -22,7 +22,7 @@ enum CallKind: string
             self::Outbound => 'Outbound',
             self::ManualEntry => 'Manual entry',
             self::Transfer => 'Transfer',
-            self::SurveyTransfer => 'Survey transfer',
+            self::SurveyTransfer => 'Survey Xfer',
         };
     }
 

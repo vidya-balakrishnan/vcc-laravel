@@ -5,8 +5,8 @@
     $tz = $calls?->timeZone ?? (string) $scope->site->tz;
     $query = $filters->query();
     $time = fn (DateTimeImmutable $t) => $t->format('M j, Y g:i A');
-    $ended = fn (DateTimeImmutable $start, DateTimeImmutable $end) => $start->format('Y-m-d') === $end->format('Y-m-d') ? $end->format('g:i:s A') : $end->format('M j, Y g:i A');
-    $columns = 7 + ($scope->isAdmin() ? 1 : 0) + ($scope->showAgents ? 1 : 0);
+    $sameDay = fn (DateTimeImmutable $start, DateTimeImmutable $end) => $start->format('Y-m-d') === $end->format('Y-m-d');
+    $columns = 8 + ($scope->isAdmin() ? 1 : 0) + ($scope->showAgents ? 1 : 0);
     $showAccountFilter = $scope->isAdmin() || count($accounts) > 1;
 @endphp
 <x-layouts.app title="Calls">
@@ -77,7 +77,7 @@
     @endif
 
     @if ($calls)
-        <div class="card overflow-hidden">
+        <div class="card min-w-0 overflow-hidden">
             <div class="flex flex-col gap-2 border-b border-slate-200 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p class="text-slate-600">
                     @if ($calls->total > 0)
@@ -95,19 +95,21 @@
                     <p class="mt-1 max-w-sm text-sm text-slate-500">{{ $filters->isFiltered() ? 'Nothing matches these filters. Try a wider date range or a different search.' : 'There are no calls in the last ' . config('vcc.calls.recent_days') . ' days.' }}</p>
                 </div>
             @else
-                <div class="overflow-x-auto">
+                {{-- relative: keeps screen-reader-only text inside the scroll box instead of widening the page --}}
+                <div class="relative overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-sm" data-calls-table>
                         <thead class="bg-slate-50/80 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                             <tr>
-                                @if ($scope->isAdmin())<th scope="col" class="px-3 py-3 sm:pl-5">Account</th>@endif
-                                @if ($scope->showAgents)<th scope="col" class="px-3 py-3 {{ $scope->isAdmin() ? '' : 'sm:pl-5' }}">Agent</th>@endif
-                                <th scope="col" class="px-3 py-3 {{ $scope->isAdmin() || $scope->showAgents ? '' : 'sm:pl-5' }}">Unique ID</th>
-                                <th scope="col" class="px-3 py-3">Caller ID</th>
-                                <th scope="col" class="px-3 py-3">DID/DOD</th>
-                                <th scope="col" class="px-3 py-3">Time</th>
-                                <th scope="col" class="px-3 py-3 text-right">Duration</th>
-                                <th scope="col" class="px-3 py-3">Type</th>
-                                <th scope="col" class="px-3 py-3 text-right sm:pr-5"><span class="sr-only">Actions</span></th>
+                                @if ($scope->isAdmin())<th scope="col" class="px-2 py-3 2xl:px-3 sm:pl-5">Account</th>@endif
+                                @if ($scope->showAgents)<th scope="col" class="w-28 px-2 py-3 2xl:px-3 {{ $scope->isAdmin() ? '' : 'sm:pl-5' }}">Agent</th>@endif
+                                <th scope="col" class="px-2 py-3 2xl:px-3 {{ $scope->isAdmin() || $scope->showAgents ? '' : 'sm:pl-5' }}">Unique ID</th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3">Caller ID</th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3">DID/DOD</th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3">Time</th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3 text-right">Duration</th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3 text-right" title="Length of the recording; it may differ from the call duration"><span class="tracking-normal">Recording<br>Duration</span></th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3">Type</th>
+                                <th scope="col" class="px-2 py-3 2xl:px-3 text-right sm:pr-5"><span class="sr-only">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
@@ -115,30 +117,26 @@
                                 @php($rowId = 'call-' . $loop->index)
                                 <tr class="transition hover:bg-slate-50/70">
                                     @if ($scope->isAdmin())
-                                        <td class="max-w-48 px-3 py-3 sm:pl-5">
-                                            <span class="block truncate font-medium text-slate-900" title="{{ $call->accountName }}">{{ $call->accountName ?: '—' }}</span>
+                                        <td class="w-[8.5rem] max-w-[8.5rem] px-2 py-3 2xl:px-3 sm:pl-5">
+                                            <span class="line-clamp-2 min-w-[7rem] font-medium text-slate-900" title="{{ $call->accountName }}">{{ $call->accountName ?: '—' }}</span>
                                             <span class="block font-mono text-xs text-slate-500">{{ $call->accountNumber }}</span>
                                         </td>
                                     @endif
-                                    @if ($scope->showAgents)<td class="whitespace-nowrap px-3 py-3 text-slate-700 {{ $scope->isAdmin() ? '' : 'sm:pl-5' }}">{{ $call->agent ?: '—' }}</td>@endif
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-700 {{ $scope->isAdmin() || $scope->showAgents ? '' : 'sm:pl-5' }}">{{ $call->displayId }}</td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-700">{{ $call->callerId ?: '—' }}</td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-700">{{ $call->did ?: '—' }}</td>
-                                    <td class="whitespace-nowrap px-3 py-3">
-                                        <span class="block text-slate-900">{{ $time($call->start) }}</span>
-                                        <span class="block text-xs text-slate-500">Ended {{ $ended($call->start, $call->end) }}</span>
+                                    @if ($scope->showAgents)<td class="w-28 max-w-28 px-2 py-3 2xl:px-3 text-slate-700 {{ $scope->isAdmin() ? '' : 'sm:pl-5' }}"><span class="line-clamp-2 min-w-[5.5rem] [overflow-wrap:anywhere]" title="{{ $call->agent }}">{{ $call->agent ?: '—' }}</span></td>@endif
+                                    <td class="px-2 py-3 2xl:px-3 font-mono text-xs text-slate-700 {{ $scope->isAdmin() || $scope->showAgents ? '' : 'sm:pl-5' }}">{!! str_replace('.', '.<wbr>', e($call->displayId)) !!}</td>
+                                    <td class="whitespace-nowrap px-2 py-3 2xl:px-3 font-mono text-xs text-slate-700">{{ $call->callerId ?: '—' }}</td>
+                                    <td class="whitespace-nowrap px-2 py-3 2xl:px-3 font-mono text-xs text-slate-700">{{ $call->did ?: '—' }}</td>
+                                    <td class="px-2 py-3 2xl:px-3">
+                                        <span class="block text-slate-900 2xl:whitespace-nowrap"><span class="whitespace-nowrap">{{ $call->start->format('M j, Y') }}</span> <span class="whitespace-nowrap">{{ $call->start->format('g:i:s A') }}</span></span>
+                                        <span class="block text-xs text-slate-500 2xl:whitespace-nowrap">Ended @unless ($sameDay($call->start, $call->end))<span class="whitespace-nowrap">{{ $call->end->format('M j, Y') }}</span> @endunless<span class="whitespace-nowrap">{{ $call->end->format('g:i:s A') }}</span></span>
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 text-right">
-                                        <span class="block font-mono text-xs text-slate-900">{{ CallDuration::clock($call->durationSeconds()) }}</span>
-                                        @if ($call->talkTime !== '')
-                                            <span class="block text-xs text-slate-500" title="Talk time recorded for the call; it may differ from the call duration">Talk {{ $call->talkTime }}</span>
-                                        @endif
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3">
+                                    <td class="whitespace-nowrap px-2 py-3 2xl:px-3 text-right font-mono text-xs text-slate-900">{{ CallDuration::clock($call->durationSeconds()) }}</td>
+                                    <td class="whitespace-nowrap px-2 py-3 2xl:px-3 text-right font-mono text-xs text-slate-500">{{ $call->talkTime ?: '—' }}</td>
+                                    <td class="whitespace-nowrap px-2 py-3 2xl:px-3">
                                         <x-ui.badge :color="$call->kind->color()">{{ $call->kind->label() }}</x-ui.badge>
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 sm:pr-5">
-                                        <div class="flex items-center justify-end gap-0.5">
+                                    <td class="min-w-[6.5rem] px-2 py-3 2xl:px-3 sm:pr-5">
+                                        <div class="ml-auto flex max-w-[6.5rem] flex-wrap items-center justify-end">
                                             @if ($call->hasChildren && $call->callId)
                                                 <button type="button" class="icon-action" title="Show transferred calls" aria-label="Show transferred calls of {{ $call->displayId }}" aria-expanded="false" aria-controls="{{ $rowId }}-details"
                                                     data-detail-toggle="{{ $rowId }}-details" data-url="{{ route('calls.children', ['call' => $call->callId, 'tz' => $calls->timeZone]) }}"><x-ui.icon name="transfer" class="size-4.5" /></button>
@@ -146,6 +144,10 @@
                                             @if ($call->hasSegments && $scope->viewSegments && $call->callId)
                                                 <button type="button" class="icon-action" title="Show call segment log" aria-label="Show segment log of {{ $call->displayId }}" aria-expanded="false" aria-controls="{{ $rowId }}-details"
                                                     data-detail-toggle="{{ $rowId }}-details" data-url="{{ route('calls.segments', ['call' => $call->callId, 'tz' => $calls->timeZone]) }}"><x-ui.icon name="list" class="size-4.5" /></button>
+                                            @endif
+                                            @if ($call->callId && isset($calls->scripted[$call->callId]))
+                                                <a href="{{ route('calls.script', $call->callId) }}" class="icon-action" title="View script fields" aria-label="View script fields of {{ $call->displayId }}"
+                                                    data-dialog-load="call-dialog" data-dialog-title="Script fields"><x-ui.icon name="table" class="size-4.5" /></a>
                                             @endif
                                             @if ($call->messageId)
                                                 <a href="{{ route('calls.message', ['message' => $call->messageId, 'tz' => $calls->timeZone]) }}" class="icon-action" title="View message" aria-label="View message of {{ $call->displayId }}"
