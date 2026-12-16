@@ -54,27 +54,41 @@ outside the `config/` directory, so `php artisan config:cache` works in producti
 
 ## Database setup
 
-**SQLite (default):**
+The application connects to the existing **VCC MariaDB database**, which the live .NET
+portal also uses. That database is the source of truth.
 
-```bash
-touch database/database.sqlite        # Windows: New-Item database/database.sqlite
-php artisan migrate
-php artisan db:seed                   # optional: creates test@example.com
-```
+1. Put the connection details in your local `.env`. It is git-ignored, and credentials
+   must never go anywhere else:
 
-**MySQL / MariaDB / PostgreSQL:** set these in `.env`, then run `php artisan migrate`:
+   ```dotenv
+   DB_CONNECTION=mariadb
+   DB_HOST=...
+   DB_PORT=3306
+   DB_DATABASE=...
+   DB_USERNAME=...
+   DB_PASSWORD="..."
+   DB_PROTECTED=true
+   ```
 
-```dotenv
-DB_CONNECTION=mysql        # or mariadb, pgsql, sqlsrv
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=vcc
-DB_USERNAME=vcc
-DB_PASSWORD=secret
-```
+2. Check the connection with read-only commands:
 
-Tests never touch your development database. `phpunit.xml` forces an in-memory SQLite
-database, and every Feature test runs inside `RefreshDatabase`.
+   ```bash
+   php artisan db:show --counts      # server, version, tables, row counts
+   php artisan db:table users        # columns, indexes, foreign keys of one table
+   ```
+
+**Safety rules**
+
+- `DB_PROTECTED=true` (the default) makes Artisan refuse `migrate`, `migrate:install`,
+  `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe` and
+  `db:seed`. This is covered by `tests/Feature/Foundation/ProductionDatabaseSafetyTest.php`.
+- Never run migrations or seeders against the shared database. Propose every schema change
+  as reviewed SQL and have it approved before anyone applies it.
+- Sessions, cache and queue use `file`/`sync`, so Laravel needs no tables of its own in the
+  shared database.
+- Tests always run on in-memory SQLite. `phpunit.xml` forces this, and a test checks it.
+- Use a database user with only the privileges the app needs (read-only while you
+  analyse). Avoid `root`.
 
 ## Running the application
 

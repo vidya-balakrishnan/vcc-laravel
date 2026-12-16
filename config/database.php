@@ -5,6 +5,32 @@ declare(strict_types=1);
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+/*
+| Connection template for the legacy MySQL/MariaDB databases the .NET portal
+| uses (Web.config connectionStrings). Each one reads <PREFIX>_HOST, _PORT,
+| _DATABASE, _USERNAME and _PASSWORD from the environment and hardcodes nothing.
+*/
+$legacyMysql = static fn(string $prefix): array => [
+    'driver' => 'mysql',
+    'url' => env("{$prefix}_URL"),
+    'host' => env("{$prefix}_HOST", ''),
+    'port' => env("{$prefix}_PORT", '3306'),
+    'database' => env("{$prefix}_DATABASE", ''),
+    'username' => env("{$prefix}_USERNAME", ''),
+    'password' => env("{$prefix}_PASSWORD", ''),
+    'unix_socket' => '',
+    'charset' => env("{$prefix}_CHARSET", 'utf8mb4'),
+    'collation' => env("{$prefix}_COLLATION", 'utf8mb4_unicode_ci'),
+    'prefix' => '',
+    'prefix_indexes' => true,
+    'strict' => true,
+    'engine' => null,
+    'options' => extension_loaded('pdo_mysql') ? array_filter([
+        Mysql::ATTR_SSL_CA => env("{$prefix}_SSL_CA"),
+        PDO::ATTR_TIMEOUT => (int) env("{$prefix}_TIMEOUT", 60),
+    ]) : [],
+];
+
 return [
 
     /*
@@ -20,6 +46,20 @@ return [
     */
 
     'default' => env('DB_CONNECTION', 'sqlite'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Protected Database
+    |--------------------------------------------------------------------------
+    |
+    | The VCC database is shared with the live .NET portal and is the source of
+    | truth. While protected, Artisan refuses every command that can create,
+    | alter, seed or wipe schema or data (migrate, db:seed, db:wipe, ...).
+    | Only disable this for a disposable local or test database.
+    |
+    */
+
+    'protected' => (bool) env('DB_PROTECTED', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -114,6 +154,43 @@ return [
             'prefix_indexes' => true,
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+        ],
+
+        /*
+        | Databases carried over from the .NET portal's Web.config.
+        | The main vcc_portal database (vcc_portalEntities, vcc_portalEntities2,
+        | savccEntities) is the default connection above.
+        */
+
+        // oaEntities: OpenAnswer database (per-site overrides come from `sites`).
+        'oa' => $legacyMysql('OA_DB'),
+
+        // xcallyEntities: XCALLY call-center database.
+        'xcally' => $legacyMysql('XCALLY_DB'),
+
+        // motionEntities: an999motion.
+        'motion' => $legacyMysql('MOTION_DB'),
+
+        // vcc_mindersEntities and systemMindersEntities (same vcc_minders database).
+        'minders' => $legacyMysql('MINDERS_DB'),
+
+        // appSettings dbServer/dbUser/dbPass/myDB: replication server for per-site databases.
+        'replication' => $legacyMysql('REPLICATION_DB'),
+
+        // CallScripterEntities: SQL Server (requires the pdo_sqlsrv extension).
+        'callscripter' => [
+            'driver' => 'sqlsrv',
+            'url' => env('CALLSCRIPTER_DB_URL'),
+            'host' => env('CALLSCRIPTER_DB_HOST', ''),
+            'port' => env('CALLSCRIPTER_DB_PORT', '1433'),
+            'database' => env('CALLSCRIPTER_DB_DATABASE', ''),
+            'username' => env('CALLSCRIPTER_DB_USERNAME', ''),
+            'password' => env('CALLSCRIPTER_DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'encrypt' => env('CALLSCRIPTER_DB_ENCRYPT', 'no'),
+            'trust_server_certificate' => env('CALLSCRIPTER_DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
     ],
