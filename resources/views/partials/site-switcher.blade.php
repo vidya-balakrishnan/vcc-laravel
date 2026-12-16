@@ -8,7 +8,7 @@
         @csrf
         @method('PUT')
         <label for="current-site" class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500"><x-ui.icon name="building" class="size-4" /><span class="sr-only sm:not-sr-only">Site</span></label>
-        <select id="current-site" name="site" class="field-input w-60 max-w-full py-1.5 sm:w-64" onchange="this.form.requestSubmit()">
+        <select id="current-site" name="site" class="field-input w-60 max-w-full py-1.5 sm:w-80" onchange="this.form.requestSubmit()">
             @foreach ($sites as $site)
                 <option value="{{ $site->id }}" @selected($site->id === auth()->user()->site)>{{ $site->label() }}</option>
             @endforeach

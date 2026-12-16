@@ -25,9 +25,15 @@ describe('site selector in the top header', function (): void {
             ->and($sidebar)->not->toContain('data-site-switcher')->not->toContain('current-site');
     });
 
-    it('is not shown on the dashboard or the Administration pages', function (string $url): void {
+    it('is not shown on the Administration pages', function (string $url): void {
         $this->actingAs($this->admin)->get($url)->assertOk()->assertDontSee('data-site-switcher', false)->assertDontSee('data-site-current', false);
-    })->with(['/dashboard', '/admin/system-users', '/admin/site-admins', '/admin/sites', '/admin/manuals', '/admin/manual-categories', '/admin/multisite-clients']);
+    })->with(['/admin/system-users', '/admin/site-admins', '/admin/sites', '/admin/manuals', '/admin/manual-categories', '/admin/multisite-clients']);
+
+    it('is shown on the dashboard', function (): void {
+        $html = $this->actingAs($this->admin)->get('/dashboard')->assertOk()->getContent();
+
+        expect(str($html)->between('<header', '</header>')->value())->toContain('data-site-switcher')->toContain('062 - Atlanta');
+    });
 
     it('shows the site without a selector to accounts with one site', function (): void {
         $siteAdmin = User::factory()->siteAdmin()->create(['site' => $this->atlanta->id]);

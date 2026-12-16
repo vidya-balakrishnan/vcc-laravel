@@ -81,7 +81,7 @@ describe('site information on the dashboard', function (): void {
         Site::factory()->create(['siteNum' => '044', 'siteName' => 'Dallas']);
         $admin = User::factory()->systemAdmin()->create(['site' => $this->site->id]);
 
-        $this->actingAs($admin)->get('/dashboard')->assertSee('062 - Atlanta')->assertSee('2 sites')->assertDontSee('data-site-switcher', false);
+        $this->actingAs($admin)->get('/dashboard')->assertSee('062 - Atlanta')->assertSee('2 sites')->assertSee('data-site-switcher', false);
     });
 
     it('lists a client\'s accounts at the site', function (): void {

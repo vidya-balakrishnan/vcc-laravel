@@ -430,7 +430,7 @@ Admins (every account of the current site) and clients with the **On call** perm
 ### Navigation and dashboard
 
 - `App\Http\Navigation` lists the modules for both the sidebar and the dashboard, so they stay in the same order: the site menu (Calls, On-Call, Minders, Reports, Client Users, Tools) and Administration (System Users, Site Admins, Sites, Manuals, Multisite Clients). Only modules the user may open are listed.
-- The site selector is in the top header of site pages. It is hidden on the dashboard, the Administration pages and Change password (`Navigation::SITELESS_ROUTES`: `dashboard`, `admin.*`, `password.*`). The dashboard shows a "Current site" card instead (site, time zone, phone system, a client's accounts, and how many sites the user can switch between). Accounts with one site see their site name there instead of a selector.
+- The site selector is in the top header of site pages. It is also on the dashboard, and hidden on the Administration pages and Change password (`Navigation::SITELESS_ROUTES`: `admin.*`, `password.*`). The dashboard also has a "Current site" card (site, time zone, phone system, a client's accounts, and how many sites the user can switch between). Accounts with one site see their site name there instead of a selector.
 
 ### Design system
 

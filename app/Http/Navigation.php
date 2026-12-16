@@ -20,7 +20,7 @@ use App\Models\User;
 final class Navigation
 {
     /** Pages that are not about one site, where the header has no site selector. */
-    public const array SITELESS_ROUTES = ['dashboard', 'admin.*', 'password.*'];
+    public const array SITELESS_ROUTES = ['admin.*', 'password.*'];
 
     /**
      * Site modules (the .NET site menu).
