@@ -7,6 +7,7 @@
         ['label' => 'On-Call', 'icon' => 'clock', 'route' => 'on-call.index', 'active' => 'on-call.*', 'visible' => \App\Application\Actions\OnCall\ResolveOnCallScope::allows($user)],
         ['label' => 'Minders', 'icon' => 'bell', 'route' => 'minders.index', 'active' => 'minders.*', 'visible' => $user->isAdmin()],
         ['label' => 'Reports', 'icon' => 'chart', 'route' => 'reports.index', 'active' => 'reports.*', 'visible' => $user->isAdmin() || $user->hasClientPermission(\App\Domain\Users\ClientPermission::Reports)],
+        ['label' => 'Client Users', 'icon' => 'users', 'route' => 'client-users.index', 'active' => 'client-users.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, \App\Domain\Users\AccountKind::Client])],
         ['label' => 'Tools', 'icon' => 'wrench', 'route' => 'tools.index', 'active' => 'tools.*', 'visible' => true],
     ];
     $navigation = array_filter($navigation, fn ($item) => $item['visible']);

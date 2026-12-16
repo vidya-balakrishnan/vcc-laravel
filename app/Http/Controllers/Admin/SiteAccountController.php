@@ -12,16 +12,24 @@ use App\Http\Controllers\Controller;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Http\Request;
 
 /**
- * Client accounts of a site, for the multi-site client form (.NET GetSiteAccounts).
+ * Client accounts of a site, for the client forms (.NET GetSiteAccounts). Multisite Client
+ * managers may look at any site; Site Admins only at their current site.
  */
 final class SiteAccountController extends Controller
 {
-    public function __invoke(Site $site, SiteAccountDirectory $directory): JsonResponse
+    public function __invoke(Request $request, Site $site, SiteAccountDirectory $directory): JsonResponse
     {
-        Gate::authorize('viewAny', [User::class, AccountKind::MultisiteClient]);
+        /** @var User $actor */
+        $actor = $request->user();
+
+        abort_unless(
+            $actor->can('viewAny', [User::class, AccountKind::MultisiteClient])
+            || ($actor->can('viewAny', [User::class, AccountKind::Client]) && $site->id === $actor->site),
+            403,
+        );
 
         try {
             $accounts = $directory->accounts($site);

@@ -138,7 +138,10 @@ if (pairSection) {
     const list = pairSection.querySelector('[data-pair-list]');
     let accounts = [];
 
-    siteSelect.addEventListener('change', async () => {
+    // A single-site form (Client Users) has its site fixed: no site badge on rows, accounts load at once.
+    const singleSite = pairSection.hasAttribute('data-single-site');
+
+    siteSelect.addEventListener('change', async (event) => {
         accounts = [];
         options.innerHTML = '';
         accountInput.value = '';
@@ -155,7 +158,7 @@ if (pairSection) {
         } catch (error) {
             status.textContent = `${error.message || 'Accounts could not be loaded.'} You can still type an account number.`;
         }
-        accountInput.focus();
+        if (event.isTrusted) accountInput.focus();
     });
 
     addButton.addEventListener('click', () => {
@@ -171,7 +174,7 @@ if (pairSection) {
             <li class="flex items-center gap-3 px-4 py-2.5 text-sm" data-pair>
                 <input type="hidden" name="pairs[${index}][site]" value="${escapeHtml(siteSelect.value)}">
                 <input type="hidden" name="pairs[${index}][account]" value="${escapeHtml(account)}">
-                <span class="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-600/20">${escapeHtml(siteSelect.selectedOptions[0].text)}</span>
+                ${singleSite ? '' : `<span class="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-600/20">${escapeHtml(siteSelect.selectedOptions[0].text)}</span>`}
                 <span class="font-mono text-slate-700">${escapeHtml(account)}</span>
                 <span class="truncate text-slate-500">${escapeHtml(name)}</span>
                 <button type="button" class="ml-auto rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" data-pair-remove aria-label="Remove ${escapeHtml(account)}">✕</button>
@@ -199,6 +202,7 @@ if (pairSection) {
 
     syncPermissionSections();
     loadCallTypes();
+    if (singleSite && siteSelect.value) siteSelect.dispatchEvent(new Event('change'));
 }
 
 // Re-open a dialog after a validation error inside it.

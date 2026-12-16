@@ -15,6 +15,7 @@ use Illuminate\Auth\Access\Response;
  * - System Admins: a System Admin with the "System Admins" permission
  * - Site Admins: a System Admin with the "Site Admins" permission
  * - Multisite Clients: any System Admin
+ * - Client Users: any Site Admin or System Admin, for clients at their current site
  *
  * The root account (id 1) and accounts of another kind are treated as not found.
  * Usage: Gate::authorize('viewAny', [User::class, AccountKind::SiteAdmin]).
@@ -23,6 +24,10 @@ final class UserPolicy
 {
     public function viewAny(User $actor, AccountKind $kind): bool
     {
+        if ($kind === AccountKind::Client) {
+            return $actor->isAdmin() && $actor->site !== null;
+        }
+
         if (! $actor->isSystemAdmin()) {
             return false;
         }
@@ -31,7 +36,6 @@ final class UserPolicy
             AccountKind::SystemAdmin => $actor->hasPermission(SystemPermission::ManageSystemAdmins),
             AccountKind::SiteAdmin => $actor->hasPermission(SystemPermission::ManageSiteAdmins),
             AccountKind::MultisiteClient => true,
-            AccountKind::Client => false,
         };
     }
 
@@ -44,8 +48,13 @@ final class UserPolicy
     {
         $kind = $target->kind();
 
-        if ($kind === null || $kind === AccountKind::Client || $target->isRoot()) {
+        if ($kind === null || $target->isRoot()) {
             return Response::denyAsNotFound();
+        }
+
+        // .NET looked clients up by id within the admin's current site; others are "not found".
+        if ($kind === AccountKind::Client) {
+            return $this->viewAny($actor, $kind) && $target->site === $actor->site ? Response::allow() : Response::denyAsNotFound();
         }
 
         return $this->viewAny($actor, $kind) ? Response::allow() : Response::deny();

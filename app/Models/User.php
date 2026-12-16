@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Domain\Users\AccountKind;
 use App\Domain\Users\CallTypeSelection;
 use App\Domain\Users\ClientPermission;
+use App\Domain\Users\SiteAccount;
 use App\Domain\Users\SiteAccountList;
 use App\Domain\Users\SystemPermission;
 use App\Domain\Users\UserType;
@@ -102,6 +103,22 @@ class User extends Authenticatable
     public function siteAccounts(): SiteAccountList
     {
         return SiteAccountList::fromLegacy($this->siteList, $this->account);
+    }
+
+    /**
+     * The site/account pairs of any client: a multi-site client's pairs, or each account of a
+     * single-site client at its site (their siteList holds the site once, or is empty).
+     */
+    public function clientSiteAccounts(): SiteAccountList
+    {
+        if ($this->getAttributeOrNull('multiSite') === true) {
+            return $this->siteAccounts();
+        }
+
+        return new SiteAccountList(array_map(
+            fn(string $account): SiteAccount => new SiteAccount((int) $this->site, $account),
+            $this->site === null ? [] : $this->currentSiteAccounts(),
+        ));
     }
 
     public function callTypeSelection(): CallTypeSelection
@@ -236,6 +253,18 @@ class User extends Authenticatable
     protected function multisiteClients(Builder $query): void
     {
         $query->where('type', UserType::Client->value)->where('multiSite', true);
+    }
+
+    /**
+     * Client accounts at a single site (the .NET "Client Users"; multiSite is 0 or NULL).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function clientUsers(Builder $query): void
+    {
+        $query->where('type', UserType::Client->value)
+            ->where(static fn(Builder $q) => $q->whereNull('multiSite')->orWhere('multiSite', false));
     }
 
     /**

@@ -308,6 +308,15 @@ Multisite Clients are client accounts (`type = 1, multiSite = 1`) that see sever
   - No `SET GLOBAL` on the shared server.
   - Report roles and call types are cleared when their permission is off.
 
+### Client Users (migrated from .NET `ClientUsersController`: `Index`, `Add`, `Edit`, `Delete`, `GetCalltypes`)
+
+Site Admins and System Admins manage the client logins of their **current site** (`/client-users`). As in .NET, it is in the site menu (between Reports and Tools), not under Administration.
+
+- Stored as .NET did: `type` 1, `multiSite` off, `site` and `siteList` = the site, `account` = comma-separated account numbers (up to 2,000; one production client has 1,308). Report roles and dispatch call types as for Multisite Clients.
+- Shares its validation with Multisite Clients (`ClientAccessRequest`) and reuses the account picker, `ListCallTypes` and `DescribeClientAccess` (now for both kinds, via `User::clientSiteAccounts()`; call type titles are only looked up for accounts with selected call types).
+- The username can't be changed after creation (as in .NET). The two existing network (LDAP) clients keep network sign-in; new clients get portal passwords.
+- **Security fixes over .NET:** .NET's Delete removed any non-multisite account of the site by id, Site Admins included, via a GET link. Here only client accounts of the admin's current site can be opened, changed or deleted (others are 404), deletes are POST/DELETE with CSRF, and the account lookup for the form only serves the admin's own site to Site Admins.
+
 ### Sites (migrated from .NET `Admin/Sites`, `AddSite`, `EditSite`, `DeleteSite`)
 
 System Admins with the **Edit Sites** permission manage the `sites` table: site number and name, Motion flag, and the XCally, OpenAnswer and replication connection details.

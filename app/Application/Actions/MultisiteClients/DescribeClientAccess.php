@@ -7,13 +7,17 @@ namespace App\Application\Actions\MultisiteClients;
 use App\Application\Contracts\SiteAccountDirectory;
 use App\Application\DTOs\ClientAccessSummary;
 use App\Application\DTOs\ClientAccount;
+use App\Domain\Users\SiteAccount;
+use App\Domain\Users\SiteAccountList;
 use App\Exceptions\SiteDirectoryUnavailableException;
 use App\Models\Site;
 use App\Models\User;
 
 /**
- * Resolves a client's stored site/account pairs and call types into names.
- * Falls back to the raw values when the site databases cannot be reached.
+ * Resolves a client's stored site/account pairs and call types into names (multi-site and
+ * single-site clients). Falls back to the raw values when the site databases cannot be reached.
+ * Call type titles are only looked up for accounts that have selected call types, since a
+ * client can have well over a thousand accounts.
  */
 final readonly class DescribeClientAccess
 {
@@ -24,7 +28,7 @@ final readonly class DescribeClientAccess
 
     public function handle(User $user): ClientAccessSummary
     {
-        $siteAccounts = $user->siteAccounts();
+        $siteAccounts = $user->clientSiteAccounts();
         $sites = Site::query()
             ->whereKey($siteAccounts->siteIds())
             ->get(['id', 'siteNum', 'siteName', 'savccReplicationDatabase'])
@@ -42,7 +46,11 @@ final readonly class DescribeClientAccess
                 );
             }
 
-            $labels = array_column($this->listCallTypes->handle($siteAccounts), 'label', 'value');
+            $withCallTypes = $user->callTypeSelection()->accountNumbers();
+            $labels = $withCallTypes === [] ? [] : array_column($this->listCallTypes->handle(new SiteAccountList(array_values(array_filter(
+                $siteAccounts->pairs(),
+                static fn(SiteAccount $pair): bool => in_array($pair->accountNumber, $withCallTypes, true),
+            )))), 'label', 'value');
         } catch (SiteDirectoryUnavailableException) {
             $available = false;
             $labels = [];

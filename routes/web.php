@@ -19,6 +19,8 @@ use App\Http\Controllers\Calls\CallMessageController;
 use App\Http\Controllers\Calls\CallRecordingController;
 use App\Http\Controllers\Calls\CallScriptController;
 use App\Http\Controllers\Calls\CallSegmentsController;
+use App\Http\Controllers\ClientUsers\ClientUserCallTypeController;
+use App\Http\Controllers\ClientUsers\ClientUserController;
 use App\Http\Controllers\CurrentSiteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
@@ -43,6 +45,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::bind('systemUser', fn(string $id): User => User::query()->manageableSystemAdmins()->findOrFail($id));
 Route::bind('siteAdmin', fn(string $id): User => User::query()->siteAdmins()->findOrFail($id));
+Route::bind('clientUser', fn(string $id): User => User::query()->clientUsers()->findOrFail($id));
 Route::bind('multisiteClient', fn(string $id): User => User::query()->multisiteClients()->findOrFail($id));
 
 Route::get('/', HomeController::class)->name('home');
@@ -69,6 +72,9 @@ Route::middleware('auth')->group(function (): void {
         Route::resource('lists', CallListController::class)->except(['index', 'show'])->whereNumber('list');
         Route::resource('lists.schedules', ScheduleController::class)->except(['index', 'show'])->whereNumber(['list', 'schedule']);
     });
+
+    Route::get('client-users/call-types', ClientUserCallTypeController::class)->name('client-users.call-types');
+    Route::resource('client-users', ClientUserController::class)->parameters(['client-users' => 'clientUser']);
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::post('reports', [ReportController::class, 'store'])->name('reports.open');
