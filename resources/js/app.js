@@ -287,7 +287,7 @@ const syncSidebarToggle = () => {
     });
 };
 document.addEventListener('click', (event) => {
-    if (!event.target.closest('[data-sidebar-toggle], [data-sidebar-toggle-chip]')) return;
+    if (!event.target.closest('[data-sidebar-toggle]')) return;
     const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
     try { localStorage.setItem('vcc.sidebar', collapsed ? 'collapsed' : 'expanded'); } catch {}
     syncSidebarToggle();

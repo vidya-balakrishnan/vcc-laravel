@@ -421,6 +421,11 @@ Admins (every account of the current site) and clients with the **On call** perm
 - **Data:** `OpenAnswerOnCall` reads and writes the site's OpenAnswer tables with bound queries; inserts use the same column values as .NET.
 - **Security fixes over .NET:** the .NET endpoints only checked that someone was signed in and accepted any account, DID, employee, list or schedule id, and built HTML from unescaped data. Here every record is reached through a DID of an account the user may manage, and output is escaped.
 
+### Navigation and dashboard
+
+- `App\Http\Navigation` lists the modules for both the sidebar and the dashboard, so they stay in the same order: the site menu (Calls, On-Call, Minders, Reports, Client Users, Tools) and Administration (System Users, Site Admins, Sites, Manuals, Multisite Clients). Only modules the user may open are listed.
+- The site selector is in the top header of site pages. It is hidden on the dashboard and on the Administration pages (`Navigation::SITELESS_ROUTES`: `dashboard`, `admin.*`). Accounts with one site see their site name there instead of a selector.
+
 ### Design system
 
 Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).

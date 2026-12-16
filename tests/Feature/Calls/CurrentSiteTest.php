@@ -76,7 +76,7 @@ describe('switching site (.NET Admin/SetSite)', function (): void {
         $admin = User::factory()->systemAdmin()->create(['site' => $this->atlanta->id]);
         $siteAdmin = User::factory()->siteAdmin()->create(['site' => $this->atlanta->id]);
 
-        $this->actingAs($admin)->get('/dashboard')->assertSee('data-site-switcher', false)->assertSee('062 - Atlanta');
-        $this->actingAs($siteAdmin)->get('/dashboard')->assertDontSee('data-site-switcher', false)->assertSee('062 - Atlanta');
+        $this->actingAs($admin)->get('/calls')->assertSee('data-site-switcher', false)->assertSee('062 - Atlanta');
+        $this->actingAs($siteAdmin)->get('/calls')->assertDontSee('data-site-switcher', false)->assertSee('062 - Atlanta');
     });
 });
