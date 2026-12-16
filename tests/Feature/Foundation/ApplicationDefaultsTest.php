@@ -25,3 +25,9 @@ it('throws instead of silently discarding non-fillable attributes', function ():
     expect(fn() => new User(['name' => 'Jane', 'is_admin' => true]))
         ->toThrow(MassAssignmentException::class);
 });
+
+it('ends idle sessions after four hours, like the .NET portal', function (): void {
+    expect(config('session.lifetime'))->toBe(240)
+        ->and(config('session.expire_on_close'))->toBeFalse()
+        ->and(config('session.http_only'))->toBeTrue();
+});

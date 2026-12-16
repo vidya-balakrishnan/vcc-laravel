@@ -37,4 +37,19 @@ return [
         ],
     ],
 
+    // Active Directory used by LDAP-flagged accounts (Web.config DirectoryPath / DirectoryDomain).
+    'ldap' => [
+        'host' => env('LDAP_HOST', ''),
+        'domain' => env('LDAP_DOMAIN', ''),
+        'timeout' => (int) env('LDAP_TIMEOUT', 5),
+    ],
+
+    // Pentaho reporting user sync (Web.config apiURL / pentahoAuth). Off unless explicitly enabled.
+    'pentaho' => [
+        'enabled' => (bool) env('PENTAHO_SYNC_ENABLED', false),
+        'url' => env('PENTAHO_URL', ''),
+        'auth' => env('PENTAHO_AUTH', ''),
+        'timeout' => (int) env('PENTAHO_TIMEOUT', 10),
+    ],
+
 ];

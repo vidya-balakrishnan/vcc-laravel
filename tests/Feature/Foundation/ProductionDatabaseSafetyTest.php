@@ -64,3 +64,11 @@ it('never lets the test suite run against anything but in-memory SQLite', functi
     expect(config('database.default'))->toBe('sqlite')
         ->and(config('database.connections.sqlite.database'))->toBe(':memory:');
 });
+
+it('needs no Laravel tables in the shared database by default', function (): void {
+    $config = fn(string $file): array => require base_path("config/{$file}.php");
+
+    expect($config('cache')['default'])->not->toBe('database')
+        ->and($config('session')['driver'])->not->toBe('database')
+        ->and($config('queue')['default'])->not->toBe('database');
+});

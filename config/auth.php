@@ -65,8 +65,9 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
+            // Legacy `users` table + Active Directory for LDAP accounts (App\Infrastructure\Auth\VccUserProvider).
+            'driver' => 'vcc',
+            'model' => User::class,
         ],
 
         // 'users' => [

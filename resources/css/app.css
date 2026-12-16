@@ -2,8 +2,70 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views';
 
+/*
+| VCC design tokens. Brand blue #007cdb comes from the legacy portal header bar.
+*/
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Consolas, monospace;
+
+    --color-brand-50: #eff8ff;
+    --color-brand-100: #dbeefe;
+    --color-brand-200: #bfe2fe;
+    --color-brand-300: #93d0fd;
+    --color-brand-400: #5fb5f9;
+    --color-brand-500: #2b97ef;
+    --color-brand-600: #007cdb;
+    --color-brand-700: #0064b3;
+    --color-brand-800: #055493;
+    --color-brand-900: #0a4679;
+    --color-brand-950: #082c4e;
+
+    --radius-card: 0.875rem;
+    --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+}
+
+@layer base {
+    html {
+        @apply bg-slate-50 text-slate-900 antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-500;
+    }
+
+    [x-cloak], [hidden] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-(--radius-card) border border-slate-200/80 bg-white shadow-(--shadow-card);
+    }
+
+    .field-input {
+        @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-xs
+            placeholder:text-slate-400 transition
+            focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none
+            read-only:bg-slate-50 read-only:text-slate-500 disabled:cursor-not-allowed disabled:bg-slate-50;
+    }
+
+    .field-input[aria-invalid='true'] {
+        @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/15;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white;
+    }
+
+    .nav-link[aria-current='page'] {
+        @apply bg-white/10 text-white;
+    }
+
+    dialog::backdrop {
+        @apply bg-slate-950/50 backdrop-blur-[2px];
+    }
 }

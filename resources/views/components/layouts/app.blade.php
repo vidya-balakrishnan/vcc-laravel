@@ -1,0 +1,89 @@
+@props(['title' => null])
+@php
+    $user = auth()->user();
+    $navigation = [
+        ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'visible' => true],
+    ];
+    $administration = [
+        ['label' => 'System Users', 'icon' => 'users', 'route' => 'admin.system-users.index', 'active' => 'admin.system-users.*', 'visible' => $user->can('viewAny', \App\Models\User::class)],
+    ];
+    $administration = array_filter($administration, fn ($item) => $item['visible']);
+@endphp
+<x-layouts.base :title="$title" class="h-full bg-slate-50 [.nav-open_&]:overflow-hidden">
+    {{-- Mobile backdrop --}}
+    <div class="fixed inset-0 z-30 hidden bg-slate-950/50 [.nav-open_&]:block lg:hidden" data-nav-close></div>
+
+    {{-- Sidebar --}}
+    <aside class="fixed inset-y-0 left-0 z-40 flex w-68 -translate-x-full flex-col bg-brand-950 transition-transform duration-200 [.nav-open_&]:translate-x-0 lg:translate-x-0" aria-label="Main navigation">
+        <div class="flex h-16 items-center justify-between gap-3 border-b border-white/10 px-5">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
+                <span class="flex rounded-lg bg-white px-2 py-1"><img src="{{ asset('images/logo.jpg') }}" alt="Answernet" class="h-6 w-auto"></span>
+                <span class="text-sm font-semibold tracking-wide text-white">{{ config('vcc.name') }}</span>
+            </a>
+            <button type="button" class="rounded-md p-1 text-slate-400 hover:text-white lg:hidden" data-nav-close aria-label="Close navigation"><x-ui.icon name="x" /></button>
+        </div>
+
+        <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+            <div class="space-y-1">
+                @foreach ($navigation as $item)
+                    <a href="{{ route($item['route']) }}" class="nav-link" @if (request()->routeIs($item['active'])) aria-current="page" @endif>
+                        <x-ui.icon :name="$item['icon']" class="size-5 text-slate-400" />{{ $item['label'] }}
+                    </a>
+                @endforeach
+            </div>
+
+            @if ($administration !== [])
+                <div>
+                    <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Administration</p>
+                    <div class="space-y-1">
+                        @foreach ($administration as $item)
+                            <a href="{{ route($item['route']) }}" class="nav-link" @if (request()->routeIs($item['active'])) aria-current="page" @endif>
+                                <x-ui.icon :name="$item['icon']" class="size-5 text-slate-400" />{{ $item['label'] }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if (config('vcc.legacy_url'))
+                <div>
+                    <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Legacy portal</p>
+                    <a href="{{ config('vcc.legacy_url') }}" class="nav-link" target="_blank" rel="noopener">
+                        <x-ui.icon name="external" class="size-5 text-slate-400" />Other modules
+                    </a>
+                </div>
+            @endif
+        </nav>
+
+        <div class="border-t border-white/10 p-3">
+            <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+                <x-ui.avatar :user="$user" size="sm" />
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-medium text-white">{{ $user->fullName() ?: $user->username }}</p>
+                    <p class="truncate text-xs text-slate-400">{{ $user->type?->label() }}</p>
+                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" title="Sign out" aria-label="Sign out">
+                        <x-ui.icon name="logout" class="size-5" />
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <div class="lg:pl-68">
+        {{-- Top bar (mobile) --}}
+        <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
+            <button type="button" class="-ml-1 rounded-md p-1.5 text-slate-600 hover:bg-slate-100" data-nav-open aria-label="Open navigation"><x-ui.icon name="menu" /></button>
+            <span class="text-sm font-semibold text-slate-900">{{ config('vcc.name') }}</span>
+        </header>
+
+        <main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+            @if (session('status'))
+                <x-ui.alert type="success" class="mb-6" data-autodismiss>{{ session('status') }}</x-ui.alert>
+            @endif
+            {{ $slot }}
+        </main>
+    </div>
+</x-layouts.base>

@@ -4,14 +4,27 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Contracts\DirectoryAuthenticator;
+use App\Application\Contracts\ReportingUserProvisioner;
 use App\Exceptions\ProtectedDatabaseException;
+use App\Infrastructure\Auth\VccUserProvider;
+use App\Infrastructure\ExternalServices\LdapDirectoryAuthenticator;
+use App\Infrastructure\ExternalServices\NullReportingUserProvisioner;
+use App\Infrastructure\ExternalServices\PentahoReportingUserProvisioner;
+use App\Infrastructure\Security\LegacyPasswordHasher;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Psr\Log\LoggerInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -42,21 +55,71 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Register any application services.
      */
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->singleton(DirectoryAuthenticator::class, static fn(Application $app): DirectoryAuthenticator => new LdapDirectoryAuthenticator(
+            host: config()->string('services.ldap.host'),
+            domain: config()->string('services.ldap.domain'),
+            logger: $app->make(LoggerInterface::class),
+            timeoutSeconds: config()->integer('services.ldap.timeout'),
+        ));
+
+        // Pentaho sync stays off unless explicitly enabled, so local reviews never touch live reporting.
+        $this->app->singleton(ReportingUserProvisioner::class, static fn(Application $app): ReportingUserProvisioner => config()->boolean('services.pentaho.enabled')
+            ? new PentahoReportingUserProvisioner(
+                http: $app->make(HttpFactory::class),
+                baseUrl: config()->string('services.pentaho.url'),
+                basicAuth: config()->string('services.pentaho.auth'),
+                logger: $app->make(LoggerInterface::class),
+                timeoutSeconds: config()->integer('services.pentaho.timeout'),
+            )
+            : new NullReportingUserProvisioner($app->make(LoggerInterface::class)));
+    }
 
     /**
      * Bootstrap any application services.
      */
     public function boot(): void
     {
+        $this->configureUrls();
         $this->configureDates();
         $this->configureModels();
         $this->configureDatabase();
+        $this->configurePasswordHashing();
+        $this->configureAuthentication();
+    }
+
+    private function configureAuthentication(): void
+    {
+        Auth::provider('vcc', static fn(Application $app): VccUserProvider => new VccUserProvider(
+            $app->make('hash'),
+            $app->make(DirectoryAuthenticator::class),
+        ));
+    }
+
+    /**
+     * Passwords stay readable by the legacy .NET portal while both share `users`.
+     */
+    private function configurePasswordHashing(): void
+    {
+        Hash::extend('vcc', static fn(): LegacyPasswordHasher => new LegacyPasswordHasher(
+            salt: config()->string('hashing.vcc.salt'),
+            writeLegacy: config()->boolean('hashing.vcc.write_legacy'),
+            bcryptRounds: config()->integer('hashing.bcrypt.rounds'),
+        ));
     }
 
     /**
      * Use immutable dates so values cannot be mutated by reference.
      */
+    /**
+     * The .NET portal forced HTTPS ([RequiresSSL]); do the same outside local development.
+     */
+    private function configureUrls(): void
+    {
+        URL::forceHttps($this->app->isProduction());
+    }
+
     private function configureDates(): void
     {
         Date::use(CarbonImmutable::class);

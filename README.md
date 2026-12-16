@@ -251,3 +251,46 @@ it('creates a customer', function (): void {
     $this->assertDatabaseHas('customers', ['name' => 'Acme']);
 });
 ```
+
+---
+
+## Modules
+
+### Authentication (migrated from .NET `LoginController` / `Admin/Index` / `LogoutController`)
+
+| Behaviour | .NET portal | Laravel |
+|---|---|---|
+| Lookup | `users.username` (first match) | Case- and space-insensitive; the oldest match wins (`VccUserProvider`) |
+| Portal passwords | AES "encryption" (`Helpers/Crypto.cs`) | `LegacyPasswordHasher` reads and writes the same format while .NET shares the table. Set `LEGACY_PASSWORD_WRITE=false` after .NET is retired: new passwords become bcrypt and old ones upgrade on login |
+| LDAP accounts | AD bind as `DOMAIN\\user`; changed AD password copied to `users.password` and Pentaho | Same (`DirectoryAuthenticator`, `CompleteLogin`). Empty passwords are rejected before any bind |
+| Directory-only users | Signed in to Tools | Shown a clear message (there is no Tools module yet) |
+| Post-login rules | Multi-site default site; a System Admin without a site gets the first site | Same (`CompleteLogin`) |
+| Session | `login_sessions` row + cookie, sliding 4h | Laravel session, sliding 240 min, regenerated on login, invalidated on logout |
+| Return URL | `?r=` redirect to any URL (open redirect) | `redirect()->intended()` (same site only) |
+| Errors | "Username not found" / "Invalid password" | One generic message (no username enumeration) |
+| Brute force | None | 5 attempts per username+IP, then a lockout |
+| Logout | GET | POST with CSRF |
+
+### System Users (migrated from .NET `Admin/SystemAdmins`, `AddSystemAdmin`, `EditSystemAdmin`, `DeleteSystemAdmin`)
+
+Covers System Admin accounts (`users.type = 3`). Site Admins and client users are separate modules, still to come.
+
+- **Access:** a System Admin who holds the *System Admins* permission (`UserPolicy`). The root account (id 1) and non-admin accounts return 404, as .NET hid them.
+- **List:** search (name, username, email), sign-in filter, sorting, and 25 per page. Selects only the columns it needs, in a constant number of queries.
+- **Create:** first/last name, email, unique username (case- and space-insensitive), portal password (min 8, confirmed) or network (LDAP), and the four permissions. Saves `type=3, account='0'` and provisions the Pentaho user plus roles (`Answernet Default` plus each site).
+- **Edit:** the username is locked (as in .NET). The password is optional. You can't remove your own *System Admins* permission.
+- **Delete:** POST/DELETE with a confirmation dialog. You can't delete yourself. The Pentaho user is removed too.
+
+Fixes over .NET: server-side validation (.NET only validated in JavaScript), CSRF-safe deletes, a random placeholder password for LDAP accounts (.NET used the fixed `answernet`), Pentaho XML escaping, and failures logged instead of silently swallowed.
+
+### Design system
+
+Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).
+
+### Local demo database (never the shared DB)
+
+```powershell
+New-Item database/demo.sqlite
+$env:DB_CONNECTION="sqlite"; $env:DB_DATABASE="$PWD/database/demo.sqlite"; $env:DB_PROTECTED="false"
+php artisan migrate; php artisan db:seed    # demo login: admin / password
+```

@@ -30,6 +30,8 @@
         <env name="DB_DATABASE" value=":memory:" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="DB_PROTECTED" value="false" force="true"/>
+        <env name="LEGACY_PASSWORD_SALT" value="test-salt-not-real" force="true"/>
+        <env name="LEGACY_PASSWORD_WRITE" value="true" force="true"/>
         <env name="OA_DB_HOST" value="" force="true"/>
         <env name="XCALLY_DB_HOST" value="" force="true"/>
         <env name="MOTION_DB_HOST" value="" force="true"/>
