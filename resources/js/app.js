@@ -297,3 +297,54 @@ document.addEventListener('change', (event) => {
         el.hidden = !el.dataset.showForFrequency.split(',').includes(event.target.value);
     });
 });
+
+// Reorderable lists (on-call contacts and calling order): up / down buttons move the row;
+// the form submits rows in their on-screen order.
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-move]');
+    if (!button) return;
+    const item = button.closest('[data-reorder-item]');
+    const sibling = button.dataset.move === 'up' ? item?.previousElementSibling : item?.nextElementSibling;
+    if (!item || !sibling) return;
+    button.dataset.move === 'up' ? sibling.before(item) : sibling.after(item);
+    button.focus();
+});
+
+// On-call contact rows: add from the template, remove new rows, show the fields of the chosen type.
+const syncContactRow = (row) => {
+    const type = row.querySelector('[data-contact-type]')?.value;
+    if (!type) return;
+    row.querySelectorAll('[data-contact-for]').forEach((el) => (el.hidden = el.dataset.contactFor !== type));
+    const input = row.querySelector('input[name$="[contact]"]');
+    if (input) input.placeholder = type === '3' ? 'name@example.com' : type === '5' ? 'Mobile number' : 'Phone number';
+};
+let contactKey = 0;
+document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-contact-add]')) {
+        const template = document.querySelector('[data-contact-template]');
+        const rows = document.querySelector('[data-contact-rows]');
+        if (!template || !rows) return;
+        rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__KEY__', `js${Date.now()}${contactKey++}`));
+        rows.lastElementChild?.querySelector('input[name$="[contact]"]')?.focus();
+    }
+    const remove = event.target.closest('[data-contact-remove]');
+    if (remove) remove.closest('[data-contact-row]')?.remove();
+});
+document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-contact-type]')) syncContactRow(event.target.closest('[data-contact-row]'));
+});
+
+// On-call schedules: only show the fields of the chosen schedule type.
+const syncSchedule = () => {
+    const checked = document.querySelector('[data-schedule-type]:checked');
+    if (!checked) return;
+    document.querySelectorAll('[data-schedule-for]').forEach((el) => {
+        const off = !el.dataset.scheduleFor.split(' ').includes(checked.value);
+        el.hidden = off;
+        el.querySelectorAll('input, select').forEach((input) => (input.disabled = off));
+    });
+};
+document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-schedule-type]')) syncSchedule();
+});
+syncSchedule();

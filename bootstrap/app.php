@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\SiteDirectoryUnavailableException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,4 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn(Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // A site's OpenAnswer server being down is already logged where it happened; show "try again later".
+        $exceptions->map(SiteDirectoryUnavailableException::class, fn(SiteDirectoryUnavailableException $e) => new HttpException(503, $e->getMessage(), $e));
     })->create();

@@ -21,6 +21,11 @@ return [
         'message_database' => env('MINDERS_MESSAGE_DATABASE', 'vcc_minders'),
     ],
 
+    'on_call' => [
+        // On-call pages change live OpenAnswer employees, contacts and lists; keep this off (read-only) except in production or a deliberate test.
+        'write_enabled' => (bool) env('ONCALL_WRITE_ENABLED', false),
+    ],
+
     'calls' => [
         // With no search or date range, the call log shows this many days (as the .NET procedures did).
         'recent_days' => (int) env('VCC_CALLS_RECENT_DAYS', 30),

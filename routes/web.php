@@ -26,6 +26,10 @@ use App\Http\Controllers\ManualFileController;
 use App\Http\Controllers\Minders\MessageMinderController;
 use App\Http\Controllers\Minders\MinderController;
 use App\Http\Controllers\Minders\SystemMinderController;
+use App\Http\Controllers\OnCall\CallListController;
+use App\Http\Controllers\OnCall\EmployeeController;
+use App\Http\Controllers\OnCall\OnCallController;
+use App\Http\Controllers\OnCall\ScheduleController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\Tools\ManualLibraryController;
 use App\Http\Controllers\Tools\ToolsController;
@@ -58,6 +62,13 @@ Route::middleware('auth')->group(function (): void {
         ->names('minders.system')->parameters(['system' => 'systemMinder']);
     Route::resource('minders/message', MessageMinderController::class)->except('show')
         ->names('minders.message')->parameters(['message' => 'messageMinder'])->whereNumber('messageMinder');
+
+    Route::prefix('on-call')->name('on-call.')->group(function (): void {
+        Route::get('/', [OnCallController::class, 'index'])->name('index');
+        Route::resource('employees', EmployeeController::class)->except(['index', 'show'])->whereNumber('employee');
+        Route::resource('lists', CallListController::class)->except(['index', 'show'])->whereNumber('list');
+        Route::resource('lists.schedules', ScheduleController::class)->except(['index', 'show'])->whereNumber(['list', 'schedule']);
+    });
 
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::post('reports', [ReportController::class, 'store'])->name('reports.open');

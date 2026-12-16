@@ -400,6 +400,18 @@ Admins only, at the current site. **Saving and deleting are off unless `MINDERS_
   - It is stored in UTC. As in .NET, the name is fixed after creation, and a switched-off minder keeps its next run.
 - **Security fixes over .NET:** the .NET save, load and delete endpoints only checked that someone was signed in, and accepted any id. Here they are admin-only and limited to the current site's minders and DIDs.
 
+### On-Call (migrated from .NET `OnCallController`)
+
+Admins (every account of the current site) and clients with the **On call** permission (their own accounts at that site). **Saving and deleting are off unless `ONCALL_WRITE_ENABLED=true`**, because On-Call changes live OpenAnswer data.
+
+- **Employees:** pick an account and a DID, then add or change employees (name, sort, gender, special instructions) and their contacts (phone with extension, email, text with carrier) in calling order.
+  - Texts through the `2waysms.answernet.com` gateway are stored as `{DID}_{mobile}@{gateway}` email contacts, as .NET did, and are shown again as texts when edited.
+  - Contact types that OpenAnswer added (pagers and so on) are kept; only their value and order can change.
+  - Every save and delete adds a "Portal Edit" row to `ccact_accounts_edits` (PHP-serialized, as OpenAnswer reads it). Deletes are soft deletes.
+- **On-call lists:** a list has a title and schedules. A schedule applies all the time, on certain days between two times, between two dates, or from one weekday and time to another (`DayRange`, stored as day + HHMM, e.g. Friday 17:00 = 51700). The people on a schedule are stored in calling order.
+- **Data:** `OpenAnswerOnCall` reads and writes the site's OpenAnswer tables with bound queries; inserts use the same column values as .NET.
+- **Security fixes over .NET:** the .NET endpoints only checked that someone was signed in and accepted any account, DID, employee, list or schedule id, and built HTML from unescaped data. Here every record is reached through a DID of an account the user may manage, and output is escaped.
+
 ### Design system
 
 Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).
