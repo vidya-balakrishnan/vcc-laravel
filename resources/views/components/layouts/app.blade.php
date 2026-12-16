@@ -3,7 +3,9 @@
     $user = auth()->user();
     $navigation = [
         ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'visible' => true],
+        ['label' => 'Calls', 'icon' => 'phone', 'route' => 'calls.index', 'active' => 'calls.*', 'visible' => $user->canViewCalls()],
     ];
+    $navigation = array_filter($navigation, fn ($item) => $item['visible']);
     $kind = \App\Domain\Users\AccountKind::class;
     $administration = [
         ['label' => 'System Users', 'icon' => 'shield', 'route' => 'admin.system-users.index', 'active' => 'admin.system-users.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::SystemAdmin])],
@@ -27,6 +29,8 @@
             </a>
             <button type="button" class="rounded-md p-1 text-slate-400 hover:text-white lg:hidden" data-nav-close aria-label="Close navigation"><x-ui.icon name="x" /></button>
         </div>
+
+        <div class="pt-5">@include('partials.site-switcher')</div>
 
         <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-5">
             <div class="space-y-1">

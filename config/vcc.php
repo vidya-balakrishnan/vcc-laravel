@@ -13,4 +13,15 @@ return [
     // Password reset still lives in the legacy portal (Web.config resetURL / ForgotPass).
     'forgot_password_url' => env('VCC_FORGOT_PASSWORD_URL', ''),
 
+    'calls' => [
+        // With no search or date range, the call log shows this many days (as the .NET procedures did).
+        'recent_days' => (int) env('VCC_CALLS_RECENT_DAYS', 30),
+
+        // OpenAnswer account whose calls are stored in Central time but shown in Eastern (.NET EasternAccountId).
+        'eastern_account_id' => (int) env('VCC_CALLS_EASTERN_ACCOUNT_ID', 775),
+
+        // Seconds to wait for the XCally server when streaming a recording.
+        'recording_timeout' => (int) env('VCC_RECORDING_TIMEOUT', 60),
+    ],
+
 ];

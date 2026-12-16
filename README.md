@@ -341,6 +341,35 @@ System Admins with the **Manage Manuals** permission upload PDF manuals (`manual
   - Adding the first category crashed; it works now.
   - Deleting a category that had manuals failed silently; it now shows an error.
 
+### Current site
+
+Every account works in one site at a time, stored in `users.site` as in .NET (`Admin/SetSite`). System Admins (any site) and Multisite Clients (their site list) switch it from the sidebar. Site Admins and single-site clients stay on their own site.
+
+### Calls (migrated from .NET `CallsController`: `Index`, `loadCalls`, `loadCallCount`, `loadPatches`, `loadSegments`, `ViewMessage`, `GetComment`, `SaveComment`, `getRecUrl`, `DownLoad`)
+
+The call log for the current site. Site Admins and System Admins see every account. Clients need **Call logs** and see only their own accounts at that site.
+
+- **Data:** `ReplicationCallLog` replaces the procedures `getCallLogs`, `getCallLogCount`, `getChildCalls` and `getSegmentLogs`:
+  - it reads `call_data` / `call_segments` (savcc), `voice_recordings` (Motion) and the OpenAnswer manual entries on the replication server;
+  - the rules are the same: parent calls only, answered or patched (all calls on "node" databases), last 30 days unless you search or pick dates;
+  - the database returns one page instead of copying every match into a temp table, and each source is counted with a plain `COUNT(*)`. On 150,000 test calls a page went from about 1.4 s to about 30 ms.
+- **Search:**
+  - text matches unique ID, DID/DOD, caller ID and agent;
+  - a typed date or time (`12/01/2026`, `12/01/2026 2:00 PM`) finds calls in that day, hour or minute; this was broken in .NET;
+  - you can also give a from/to range, an account and a time zone; times are shown and filtered in the chosen zone (`CallTimeZones`). The .NET "Eastern account" rule (OA account 775 stored in Central time) is kept: `VCC_CALLS_EASTERN_ACCOUNT_ID`.
+- **Row actions:**
+  - transferred legs and the segment log (needs **Call segment logs** for clients);
+  - the OpenAnswer message, read from the site's live OA database;
+  - recordings (needs **Recordings** for clients), streamed through Laravel with seeking;
+  - a comment per call (`call_comments`).
+- **Security fixes over .NET:**
+  - .NET pasted the search text, account and dates into dynamic SQL (SQL injection); every value is now a bound parameter, and database names from `sites` must be plain identifiers.
+  - .NET trusted the account sent by the browser, so a client could see every account; the account is now checked on the server.
+  - In .NET, any signed-in user could open any message, recording, segment log or Call Scripter data; now each one checks the call's account.
+  - The browser is no longer given database names, the XCally URL, or unescaped HTML.
+- **Verify against .NET:** `php artisan calls:compare 062` (options `--account`, `--search`, `--from`, `--to`, `--rows`) runs the old procedures and the new query on the replication server and lists every difference. It is read-only.
+- **Not yet migrated:** Call Scripter script fields (SQL Server `CallScripter`) and signed S3 links for recordings that only exist in S3.
+
 ### Design system
 
 Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).

@@ -119,6 +119,59 @@ class User extends Authenticatable
         return array_values(array_filter(array_map(trim(...), explode('|', (string) $this->reportList)), static fn(string $role): bool => $role !== ''));
     }
 
+    /**
+     * Site Admins and System Admins see the call log; clients need "Call logs" (.NET Calls/Index).
+     */
+    public function canViewCalls(): bool
+    {
+        return in_array($this->type, [UserType::SiteAdmin, UserType::SystemAdmin], true)
+            || $this->hasClientPermission(ClientPermission::CallLogs);
+    }
+
+    /**
+     * Whether the account may work in a site (.NET Globals.canAccessSite).
+     */
+    public function canAccessSite(int $siteId): bool
+    {
+        return match (true) {
+            $this->isSystemAdmin() => Site::query()->whereKey($siteId)->exists(),
+            $this->getAttributeOrNull('multiSite') === true => in_array($siteId, $this->siteAccounts()->siteIds(), true),
+            default => $this->site === $siteId,
+        };
+    }
+
+    /**
+     * Sites the account can switch between, by site number.
+     *
+     * @return Builder<Site>
+     */
+    public function accessibleSites(): Builder
+    {
+        $query = Site::query()->orderBy('siteNum');
+
+        return match (true) {
+            $this->isSystemAdmin() => $query,
+            $this->getAttributeOrNull('multiSite') === true => $query->whereKey($this->siteAccounts()->siteIds()),
+            default => $query->whereKey($this->site ?? 0),
+        };
+    }
+
+    /**
+     * Client accounts at the current site (.NET Globals.currentSiteAccounts).
+     *
+     * @return list<string>
+     */
+    public function currentSiteAccounts(): array
+    {
+        if ($this->getAttributeOrNull('multiSite') === true) {
+            return $this->siteAccounts()->accountsAt((int) $this->site);
+        }
+
+        $accounts = array_map(trim(...), explode(',', (string) $this->account));
+
+        return array_values(array_unique(array_filter($accounts, static fn(string $account): bool => $account !== '')));
+    }
+
     public function fullName(): string
     {
         return trim("{$this->fname} {$this->lname}");

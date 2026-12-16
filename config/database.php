@@ -27,7 +27,9 @@ $legacyMysql = static fn(string $prefix): array => [
     'engine' => null,
     'options' => extension_loaded('pdo_mysql') ? array_filter([
         Mysql::ATTR_SSL_CA => env("{$prefix}_SSL_CA"),
-        PDO::ATTR_TIMEOUT => (int) env("{$prefix}_TIMEOUT", 60),
+        // Seconds to wait for the server to answer a connection; an unreachable
+        // server must fail well within PHP's 30-second request limit.
+        PDO::ATTR_TIMEOUT => (int) env("{$prefix}_TIMEOUT", 5),
     ]) : [],
 ];
 

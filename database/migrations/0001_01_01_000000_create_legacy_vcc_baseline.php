@@ -119,10 +119,30 @@ return new class extends Migration {
 
             $table->foreign('category', 'FK_manuals_manuals_category')->references('anID')->on('manuals_category');
         });
+
+        Schema::create('call_comments', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('vcc_unique_id', 255)->index('idx_vcc_unique_id');
+            $table->text('comment');
+            $table->integer('site')->index('idx_site');
+            $table->string('updated_by', 255)->index('idx_updated_by');
+            $table->timestamp('updated_at')->useCurrent();
+            $table->timestamp('created_at')->useCurrent();
+        });
+
+        Schema::create('survey_dids', function (Blueprint $table): void {
+            $table->increments('anID');
+            $table->string('siteNum', 3)->nullable();
+            $table->string('siteName', 100)->nullable();
+            $table->string('Account', 100)->nullable();
+            $table->string('did', 50)->nullable()->index();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('survey_dids');
+        Schema::dropIfExists('call_comments');
         Schema::dropIfExists('manuals');
         Schema::dropIfExists('manuals_category');
         Schema::dropIfExists('users');

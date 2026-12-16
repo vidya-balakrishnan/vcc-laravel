@@ -96,3 +96,13 @@ it('never points legacy connections at real servers during tests', function (): 
         expect(config("database.connections.{$name}.host"))->toBe('', "{$name} host must be blank in tests");
     }
 });
+
+it('gives up on unreachable legacy servers within seconds, not after the PHP time limit', function (): void {
+    $config = databaseConfigWith([]);
+
+    foreach (array_keys(LEGACY_CONNECTIONS) as $name) {
+        if (($config['connections'][$name]['driver'] ?? '') === 'mysql') {
+            expect($config['connections'][$name]['options'][PDO::ATTR_TIMEOUT] ?? null)->toBe(5, "{$name} connect timeout");
+        }
+    }
+});

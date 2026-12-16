@@ -203,3 +203,71 @@ if (pairSection) {
 
 // Re-open a dialog after a validation error inside it.
 document.querySelectorAll('dialog[data-open-on-load]').forEach((dialog) => dialog.showModal());
+
+/*
+| Calls page: expandable detail rows, dialogs loaded on demand and the recording player.
+| Without JavaScript every link still opens the detail as its own page.
+*/
+const loadFragment = async (url, target) => {
+    target.innerHTML = '<p class="text-sm text-slate-500">Loading…</p>';
+    try {
+        const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' } });
+        target.innerHTML = response.ok ? await response.text() : '<p class="text-sm text-rose-600">This could not be loaded. Please try again.</p>';
+    } catch {
+        target.innerHTML = '<p class="text-sm text-rose-600">This could not be loaded. Check your connection and try again.</p>';
+    }
+};
+
+document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-detail-toggle]');
+    if (toggle) {
+        const row = document.getElementById(toggle.dataset.detailToggle);
+        const body = row?.querySelector('[data-detail-body]');
+        if (!row || !body) return;
+        const sameView = row.dataset.loadedFrom === toggle.dataset.url;
+        const open = !row.hidden && sameView;
+        document.querySelectorAll(`[data-detail-toggle="${toggle.dataset.detailToggle}"]`).forEach((b) => b.setAttribute('aria-expanded', 'false'));
+        row.hidden = open;
+        if (!open) {
+            toggle.setAttribute('aria-expanded', 'true');
+            if (!sameView) {
+                row.dataset.loadedFrom = toggle.dataset.url;
+                loadFragment(toggle.dataset.url, body);
+            }
+        }
+        return;
+    }
+
+    const loader = event.target.closest('[data-dialog-load]');
+    if (loader) {
+        event.preventDefault();
+        const dialog = document.getElementById(loader.dataset.dialogLoad);
+        dialog.querySelector('[data-dialog-heading]').textContent = loader.dataset.dialogTitle || 'Details';
+        loadFragment(loader.href, dialog.querySelector('[data-dialog-body]')).then(() => dialog.querySelector('textarea')?.focus());
+        dialog.showModal();
+        return;
+    }
+
+    const play = event.target.closest('[data-play]');
+    if (play) {
+        const player = document.querySelector('[data-player]');
+        const audio = player.querySelector('[data-player-audio]');
+        player.querySelector('[data-player-title]').textContent = play.dataset.playTitle || '';
+        player.querySelector('[data-player-download]').href = play.dataset.download;
+        player.querySelector('[data-player-error]').classList.add('hidden');
+        audio.src = play.dataset.play;
+        player.showModal();
+        audio.play().catch(() => {});
+    }
+});
+
+document.querySelector('[data-player-audio]')?.addEventListener('error', () => {
+    document.querySelector('[data-player-error]')?.classList.remove('hidden');
+});
+
+document.querySelector('[data-player]')?.addEventListener('close', (event) => {
+    const audio = event.target.querySelector('[data-player-audio]');
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+});

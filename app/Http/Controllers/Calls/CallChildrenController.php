@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Calls;
+
+use App\Application\Actions\Calls\CanSeeCall;
+use App\Application\Actions\Calls\ResolveCallScope;
+use App\Application\Contracts\CallLog;
+use App\Domain\Calls\CallTimeZones;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Transferred legs of a call (.NET Calls/loadPatches).
+ */
+final class CallChildrenController extends Controller
+{
+    public function __invoke(Request $request, string $call, ResolveCallScope $resolveScope, CanSeeCall $canSee, CallLog $calls): View|string
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $scope = $resolveScope->handle($user);
+
+        abort_unless($canSee->handle($scope, $call), 404);
+
+        $view = view('calls.children', [
+            'scope' => $scope,
+            'callId' => $call,
+            'children' => $calls->children($scope->site, $call),
+            'timeZone' => CallTimeZones::zone($request->string('tz')->value()) !== null ? $request->string('tz')->value() : (string) $scope->site->tz,
+        ]);
+
+        return $request->ajax() ? $view->fragment('details') : $view;
+    }
+}

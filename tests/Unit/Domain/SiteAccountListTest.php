@@ -33,3 +33,10 @@ it('handles empty values', function (): void {
     expect(SiteAccountList::fromLegacy(null, null)->isEmpty())->toBeTrue()
         ->and(SiteAccountList::fromLegacy('', '')->firstSiteId())->toBeNull();
 });
+
+it('lists the accounts paired with one site', function (): void {
+    $list = SiteAccountList::fromLegacy('6,7,6', 'A,B,C');
+
+    expect($list->accountsAt(6))->toBe(['A', 'C'])
+        ->and($list->accountsAt(9))->toBe([]);
+});

@@ -23,6 +23,8 @@ final class FakeSiteAccounts implements SiteAccountDirectory
 
     private bool $available = true;
 
+    public int $lookups = 0;
+
     public function withAccount(Site $site, string $number, string $name): self
     {
         $this->accounts[$site->id][] = new ClientAccount($number, $name);
@@ -46,6 +48,7 @@ final class FakeSiteAccounts implements SiteAccountDirectory
 
     public function accounts(Site $site): array
     {
+        $this->lookups++;
         $this->guard();
 
         return $this->accounts[$site->id] ?? [];

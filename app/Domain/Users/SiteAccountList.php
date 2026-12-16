@@ -82,6 +82,16 @@ final readonly class SiteAccountList
         return array_map(static fn(SiteAccount $pair): string => $pair->accountNumber, $this->pairs);
     }
 
+    /**
+     * @return list<string>
+     */
+    public function accountsAt(int $siteId): array
+    {
+        $pairs = array_filter($this->pairs, static fn(SiteAccount $pair): bool => $pair->siteId === $siteId);
+
+        return array_values(array_map(static fn(SiteAccount $pair): string => $pair->accountNumber, $pairs));
+    }
+
     public function firstSiteId(): ?int
     {
         return $this->pairs[0]->siteId ?? null;

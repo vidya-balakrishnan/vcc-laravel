@@ -12,6 +12,13 @@ use App\Http\Controllers\Admin\SiteAdminController;
 use App\Http\Controllers\Admin\SiteController;
 use App\Http\Controllers\Admin\SystemUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Calls\CallChildrenController;
+use App\Http\Controllers\Calls\CallCommentController;
+use App\Http\Controllers\Calls\CallController;
+use App\Http\Controllers\Calls\CallMessageController;
+use App\Http\Controllers\Calls\CallRecordingController;
+use App\Http\Controllers\Calls\CallSegmentsController;
+use App\Http\Controllers\CurrentSiteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ManualFileController;
@@ -35,6 +42,18 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::put('current-site', CurrentSiteController::class)->name('current-site');
+
+    Route::prefix('calls')->name('calls.')->group(function (): void {
+        Route::get('/', [CallController::class, 'index'])->name('index');
+        Route::get('messages/{message}', CallMessageController::class)->whereNumber('message')->name('message');
+        Route::get('{call}/children', CallChildrenController::class)->name('children');
+        Route::get('{call}/segments', CallSegmentsController::class)->name('segments');
+        Route::get('{call}/recording', CallRecordingController::class)->name('recording');
+        Route::get('{call}/segments/{segment}/recording', CallRecordingController::class)->where('segment', '[\w.\-]+')->name('segment-recording');
+        Route::get('{call}/comment/edit', [CallCommentController::class, 'edit'])->name('comment.edit');
+        Route::put('{call}/comment', [CallCommentController::class, 'update'])->name('comment.update');
+    });
     Route::get('manuals/{manual}', ManualFileController::class)->name('manuals.open');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {

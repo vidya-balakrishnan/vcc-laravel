@@ -3,6 +3,13 @@
     <x-ui.page-header :title="'Welcome back, ' . ($user->fname ?: $user->username)" description="Here's what you can do in the new VCC Portal." />
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        @if ($user->canViewCalls())
+            <a href="{{ route('calls.index') }}" class="card group p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
+                <span class="flex size-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100"><x-ui.icon name="phone" /></span>
+                <h2 class="mt-4 font-semibold text-slate-900 group-hover:text-brand-700">Calls</h2>
+                <p class="mt-1 text-sm text-slate-500">Search the call log, read messages and play recordings.</p>
+            </a>
+        @endif
         @foreach ([
             [\App\Domain\Users\AccountKind::SystemAdmin, 'admin.system-users.index', 'shield', 'System Users', 'Add, edit and remove System Admin accounts and their permissions.'],
             [\App\Domain\Users\AccountKind::SiteAdmin, 'admin.site-admins.index', 'users', 'Site Admins', 'Manage the administrators of each call-center site.'],

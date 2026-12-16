@@ -8,10 +8,8 @@ use App\Application\Contracts\SiteAccountDirectory;
 use App\Application\DTOs\ClientAccount;
 use App\Application\DTOs\ClientCallType;
 use App\Exceptions\SiteDirectoryUnavailableException;
-use App\Infrastructure\Security\LegacyCipher;
 use App\Models\Site;
 use Illuminate\Contracts\Cache\Repository as Cache;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -29,7 +27,7 @@ final readonly class LegacySiteAccountDirectory implements SiteAccountDirectory
     public function __construct(
         private DatabaseManager $db,
         private Cache $cache,
-        private LegacyCipher $cipher,
+        private OpenAnswerDatabase $openAnswer,
         private LoggerInterface $logger,
         private int $cacheSeconds = 600,
     ) {}
@@ -74,7 +72,7 @@ final readonly class LegacySiteAccountDirectory implements SiteAccountDirectory
         $rows = $this->read("call types of {$accountNumber} at site {$site->id}", fn(): array => $this->cache->remember(
             "vcc:call-types:{$site->id}:" . hash('xxh128', $accountNumber),
             $this->cacheSeconds,
-            fn(): array => $this->openAnswer($site)->select(
+            fn(): array => $this->openAnswer->for($site)->select(
                 'SELECT ct.id, ct.title FROM ccact_calltypes ct
                  WHERE ct.deleted = 0 AND ct.account_id = (
                      SELECT a.id FROM ccact_accounts a WHERE a.account_num = ? AND a.deleted = 0 ORDER BY a.id LIMIT 1
@@ -89,22 +87,6 @@ final readonly class LegacySiteAccountDirectory implements SiteAccountDirectory
 
             return new ClientCallType((int) self::text($row['id'] ?? null), self::text($row['title'] ?? null));
         }, $rows));
-    }
-
-    /**
-     * The site's own OA database, built at runtime from the `sites` row (the .NET dbTemp template).
-     */
-    private function openAnswer(Site $site): ConnectionInterface
-    {
-        $template = config()->array('database.connections.oa');
-
-        return $this->db->connectUsing("oa_site_{$site->id}", [
-            ...$template,
-            'host' => (string) $site->oaServer,
-            'database' => (string) $site->oaDatabase,
-            'username' => (string) $site->oaUser,
-            'password' => $this->cipher->decrypt((string) $site->oaPass),
-        ]);
     }
 
     private static function text(mixed $value): string

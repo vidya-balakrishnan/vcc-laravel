@@ -42,6 +42,17 @@
 }
 
 @layer components {
+    .icon-action {
+        @apply inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 transition
+            hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-600
+            aria-expanded:bg-brand-50 aria-expanded:text-brand-700;
+    }
+
+    .pager-link {
+        @apply inline-flex items-center rounded-md px-2.5 py-1.5 text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200
+            transition hover:bg-slate-50 hover:text-slate-900;
+    }
+
     .card {
         @apply rounded-(--radius-card) border border-slate-200/80 bg-white shadow-(--shadow-card);
     }
