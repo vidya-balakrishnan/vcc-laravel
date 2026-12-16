@@ -28,6 +28,7 @@ use App\Infrastructure\Persistence\ReplicationCallLog;
 use App\Infrastructure\Persistence\SqlServerCallScripts;
 use App\Infrastructure\Security\LegacyCipher;
 use App\Infrastructure\Security\LegacyPasswordHasher;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Foundation\Application;
@@ -37,6 +38,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -111,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('use-tools', static fn(User $user): bool => $user->canUseTools());
         $this->configureUrls();
         $this->configureDates();
         $this->configureModels();

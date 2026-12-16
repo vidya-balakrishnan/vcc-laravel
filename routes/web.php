@@ -85,7 +85,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::post('reports', [ReportController::class, 'store'])->name('reports.open');
 
-    Route::prefix('tools')->name('tools.')->group(function (): void {
+    Route::prefix('tools')->name('tools.')->middleware('can:use-tools')->group(function (): void {
         Route::get('/', [ToolsController::class, 'index'])->name('index');
         Route::get('manuals', [ManualLibraryController::class, 'index'])->name('manuals');
         Route::get('videos', [TrainingVideoController::class, 'index'])->name('videos');

@@ -137,6 +137,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether the username is in VCC_RESTRICTED_MENU_USERNAMES (.NET hard-coded "jetspring"):
+     * such accounts get no Reports (as admins), no Client Users and no Tools.
+     */
+    public function hasRestrictedMenu(): bool
+    {
+        $restricted = config()->array('vcc.restricted_menu_usernames', []);
+
+        return in_array(strtolower(trim((string) $this->username)), $restricted, true);
+    }
+
+    /**
+     * Admins, and clients with the Reports permission (.NET Main/_Layout); a restricted admin gets none.
+     */
+    public function canUseReports(): bool
+    {
+        return ($this->isAdmin() && ! $this->hasRestrictedMenu()) || $this->hasClientPermission(ClientPermission::Reports);
+    }
+
+    public function canUseTools(): bool
+    {
+        return ! $this->hasRestrictedMenu();
+    }
+
+    /**
      * Site Admins and System Admins see the call log; clients need "Call logs" (.NET Calls/Index).
      */
     public function canViewCalls(): bool

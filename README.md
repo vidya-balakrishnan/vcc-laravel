@@ -429,6 +429,8 @@ Admins (every account of the current site) and clients with the **On call** perm
 
 ### Navigation and dashboard
 
+- **Restricted menu usernames:** `VCC_RESTRICTED_MENU_USERNAMES` (comma-separated, case-insensitive; default `jetspring`, which .NET hard-coded). Those accounts get no Reports as admins (clients with the Reports permission keep it, as in .NET), no Client Users and no Tools. The links are hidden and, unlike .NET, the pages are blocked too (`User::hasRestrictedMenu()`, `canUseReports()`, `canUseTools()`, the `use-tools` gate and the Client Users policy). Leave it empty to turn it off.
+
 - **Sites without OpenAnswer:** when the current site has no `oaDatabase`, On-Call and Minders are left out of the menu and the dashboard (as in .NET), and their pages (`openanswer` middleware, `RequireOpenAnswerSite`) explain that the site does not use OpenAnswer instead of failing.
 
 - `App\Http\Navigation` lists the modules for both the sidebar and the dashboard, so they stay in the same order: the site menu (Calls, On-Call, Minders, Reports, Client Users, Tools) and Administration (System Users, Site Admins, Sites, Manuals, Multisite Clients). Only modules the user may open are listed.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Application\Contracts\SecretCipher;
-use App\Domain\Users\ClientPermission;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -53,7 +52,7 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        abort_unless($user->isAdmin() || $user->hasClientPermission(ClientPermission::Reports), 403);
+        abort_unless($user->canUseReports(), 403);
 
         return $user;
     }

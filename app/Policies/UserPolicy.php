@@ -25,7 +25,7 @@ final class UserPolicy
     public function viewAny(User $actor, AccountKind $kind): bool
     {
         if ($kind === AccountKind::Client) {
-            return $actor->isAdmin() && $actor->site !== null;
+            return $actor->isAdmin() && $actor->site !== null && ! $actor->hasRestrictedMenu();
         }
 
         if (! $actor->isSystemAdmin()) {
