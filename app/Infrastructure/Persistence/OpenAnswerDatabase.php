@@ -22,7 +22,14 @@ final readonly class OpenAnswerDatabase
 
     public function for(Site $site): ConnectionInterface
     {
-        return $this->db->connectUsing("oa_site_{$site->id}", [
+        $name = "oa_site_{$site->id}";
+
+        // One connection per site per request; connectUsing() refuses a second one with the same name.
+        if (array_key_exists($name, $this->db->getConnections())) {
+            return $this->db->connection($name);
+        }
+
+        return $this->db->connectUsing($name, [
             ...config()->array('database.connections.oa'),
             'host' => (string) $site->oaServer,
             'database' => (string) $site->oaDatabase,

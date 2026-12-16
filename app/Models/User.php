@@ -124,8 +124,15 @@ class User extends Authenticatable
      */
     public function canViewCalls(): bool
     {
-        return in_array($this->type, [UserType::SiteAdmin, UserType::SystemAdmin], true)
-            || $this->hasClientPermission(ClientPermission::CallLogs);
+        return $this->isAdmin() || $this->hasClientPermission(ClientPermission::CallLogs);
+    }
+
+    /**
+     * Site Admins and System Admins (.NET "isSiteAdmin": user types 2 and 3).
+     */
+    public function isAdmin(): bool
+    {
+        return in_array($this->type, [UserType::SiteAdmin, UserType::SystemAdmin], true);
     }
 
     /**

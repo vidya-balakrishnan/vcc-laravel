@@ -4,6 +4,9 @@
     $navigation = [
         ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'visible' => true],
         ['label' => 'Calls', 'icon' => 'phone', 'route' => 'calls.index', 'active' => 'calls.*', 'visible' => $user->canViewCalls()],
+        ['label' => 'Minders', 'icon' => 'bell', 'route' => 'minders.index', 'active' => 'minders.*', 'visible' => $user->isAdmin()],
+        ['label' => 'Reports', 'icon' => 'chart', 'route' => 'reports.index', 'active' => 'reports.*', 'visible' => $user->isAdmin() || $user->hasClientPermission(\App\Domain\Users\ClientPermission::Reports)],
+        ['label' => 'Tools', 'icon' => 'wrench', 'route' => 'tools.index', 'active' => 'tools.*', 'visible' => true],
     ];
     $navigation = array_filter($navigation, fn ($item) => $item['visible']);
     $kind = \App\Domain\Users\AccountKind::class;

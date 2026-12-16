@@ -13,6 +13,14 @@ return [
     // Password reset still lives in the legacy portal (Web.config resetURL / ForgotPass).
     'forgot_password_url' => env('VCC_FORGOT_PASSWORD_URL', ''),
 
+    'minders' => [
+        // Minders change live vcc_minders data; keep this off (read-only) except in production or a deliberate test.
+        'write_enabled' => (bool) env('MINDERS_WRITE_ENABLED', false),
+
+        // Database on each site's OpenAnswer server that holds message_minders.
+        'message_database' => env('MINDERS_MESSAGE_DATABASE', 'vcc_minders'),
+    ],
+
     'calls' => [
         // With no search or date range, the call log shows this many days (as the .NET procedures did).
         'recent_days' => (int) env('VCC_CALLS_RECENT_DAYS', 30),

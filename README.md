@@ -370,6 +370,36 @@ The call log for the current site. Site Admins and System Admins see every accou
 - **Verify against .NET:** `php artisan calls:compare 062` (options `--account`, `--search`, `--from`, `--to`, `--rows`) runs the old procedures and the new query on the replication server and lists every difference. It is read-only.
 - **Not yet migrated:** Call Scripter script fields (SQL Server `CallScripter`) and signed S3 links for recordings that only exist in S3.
 
+### Tools (migrated from .NET `ToolsController`: `Index`, `Manuals`, `Videos`, `VCQMonitors`)
+
+- **Menu:** admins see Manuals, Training videos, VCQ monitors, and PAA upload and Clear agent call, which still open in the legacy portal. Clients see Manuals.
+- **Manuals:** grouped by category and filtered by audience (`ManualAudience::visibleTo`). Each opens through `/manuals/{id}`.
+- **Training videos:** admins only. The six `.webm` files are served from the private `videos` disk; set `VIDEOS_PATH` to the .NET `VCC/_Videos` folder. They stream with seeking (HTTP Range).
+- **VCQ monitors:** a placeholder page, as in .NET.
+
+### Reports (migrated from .NET `ReportsController`)
+
+Admins, and clients with **Reports**, open Pentaho already signed in. As in .NET, the browser posts the portal username and password to `PENTAHO_REPORTS_URL` + `pentaho/j_spring_security_check`.
+
+Safeguards over .NET:
+
+- The sign-in page is only served for a form POST from the portal, never a link.
+- It is sent with `no-store`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`.
+- If the password can't be decrypted, the user goes to the Pentaho login page instead.
+
+### Minders (migrated from .NET `MindersController`)
+
+Admins only, at the current site. **Saving and deleting are off unless `MINDERS_WRITE_ENABLED=true`**, because minders change live `vcc_minders` data.
+
+- **Message minders:** pick an account and a DID, then add call type / contact / minutes reminders.
+  - The data lives in `vcc_minders.message_minders` on the site's OpenAnswer server (`OpenAnswerMessageMinders`).
+  - The DID list replaces the `getDIDs` procedure with a bound query.
+  - Call types and contacts must belong to the DID, and duplicates are refused on edit as well as on create.
+- **System minders:** scheduled email announcements in `vcc_minders.system_minders` (`minders` connection).
+  - `MinderSchedule` is an exact port of .NET `nextDate`/`calcNextDate`: wall-clock arithmetic in the site zone, .NET `AddMonths` clamping, skipped spring-forward times moved one hour later, ambiguous times read as standard time.
+  - It is stored in UTC. As in .NET, the name is fixed after creation, and a switched-off minder keeps its next run.
+- **Security fixes over .NET:** the .NET save, load and delete endpoints only checked that someone was signed in, and accepted any id. Here they are admin-only and limited to the current site's minders and DIDs.
+
 ### Design system
 
 Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).

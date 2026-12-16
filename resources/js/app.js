@@ -289,3 +289,11 @@ document.addEventListener('click', (event) => {
     syncSidebarToggle();
 });
 syncSidebarToggle();
+
+// System minder form: show repeat hours / days only for the frequencies that use them.
+document.addEventListener('change', (event) => {
+    if (!event.target.matches('[data-frequency]')) return;
+    document.querySelectorAll('[data-show-for-frequency]').forEach((el) => {
+        el.hidden = !el.dataset.showForFrequency.split(',').includes(event.target.value);
+    });
+});

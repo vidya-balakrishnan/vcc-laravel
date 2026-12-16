@@ -42,6 +42,14 @@ return [
             'report' => false,
         ],
 
+        // Training videos (.NET VCC/_Videos). In production point VIDEOS_PATH at that folder.
+        'videos' => [
+            'driver' => 'local',
+            'root' => env('VIDEOS_PATH') ?: storage_path('app/videos'),
+            'visibility' => 'private',
+            'throw' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

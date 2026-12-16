@@ -50,6 +50,8 @@ return [
         'url' => env('PENTAHO_URL', ''),
         'auth' => env('PENTAHO_AUTH', ''),
         'timeout' => (int) env('PENTAHO_TIMEOUT', 10),
+        // Where users read reports (Web.config reportURL), e.g. https://reporting.answernet.com:8080/
+        'reports_url' => env('PENTAHO_REPORTS_URL', ''),
     ],
 
 ];
