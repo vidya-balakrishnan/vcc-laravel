@@ -421,10 +421,16 @@ Admins (every account of the current site) and clients with the **On call** perm
 - **Data:** `OpenAnswerOnCall` reads and writes the site's OpenAnswer tables with bound queries; inserts use the same column values as .NET.
 - **Security fixes over .NET:** the .NET endpoints only checked that someone was signed in and accepted any account, DID, employee, list or schedule id, and built HTML from unescaped data. Here every record is reached through a DID of an account the user may manage, and output is escaped.
 
+### Change password (migrated from .NET `ChangePass`)
+
+- `/password` (link: key icon next to Sign out, and "Change password" on the dashboard). Hidden for network (LDAP) accounts, who change their password in Active Directory.
+- Saves the password with the legacy hasher and updates the Pentaho password (`ReportingUserProvisioner::updatePassword`, after the save; never blocks it).
+- **Security fixes over .NET:** the current password is required, the new one must be at least 8 characters, confirmed and different, attempts are limited to 6 a minute, and the session id is renewed after the change.
+
 ### Navigation and dashboard
 
 - `App\Http\Navigation` lists the modules for both the sidebar and the dashboard, so they stay in the same order: the site menu (Calls, On-Call, Minders, Reports, Client Users, Tools) and Administration (System Users, Site Admins, Sites, Manuals, Multisite Clients). Only modules the user may open are listed.
-- The site selector is in the top header of site pages. It is hidden on the dashboard and on the Administration pages (`Navigation::SITELESS_ROUTES`: `dashboard`, `admin.*`). Accounts with one site see their site name there instead of a selector.
+- The site selector is in the top header of site pages. It is hidden on the dashboard, the Administration pages and Change password (`Navigation::SITELESS_ROUTES`: `dashboard`, `admin.*`, `password.*`). The dashboard shows a "Current site" card instead (site, time zone, phone system, a client's accounts, and how many sites the user can switch between). Accounts with one site see their site name there instead of a selector.
 
 ### Design system
 

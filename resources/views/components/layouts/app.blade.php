@@ -66,6 +66,11 @@
                     <p class="truncate text-sm font-medium text-white">{{ $user->fullName() ?: $user->username }}</p>
                     <p class="truncate text-xs text-slate-400">{{ $user->type?->label() }}</p>
                 </div>
+                @unless ($user->LDAP)
+                    <a href="{{ route('password.edit') }}" class="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" title="Change password" aria-label="Change password" @if (request()->routeIs('password.*')) aria-current="page" @endif>
+                        <x-ui.icon name="key" class="size-5" />
+                    </a>
+                @endunless
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" title="Sign out" aria-label="Sign out">
