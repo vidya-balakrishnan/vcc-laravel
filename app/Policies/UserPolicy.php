@@ -4,36 +4,51 @@ declare(strict_types=1);
 
 namespace App\Policies;
 
+use App\Domain\Users\AccountKind;
 use App\Domain\Users\SystemPermission;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * System User management (the .NET "System Admins" screens).
+ * Who may manage which kind of account (the .NET Admin screens):
  *
- * Only System Admins holding the "System Admins" permission may manage other
- * System Admins. The root account (id 1) and non-admin accounts are treated as
- * not found, as the .NET portal hid them from this module.
+ * - System Admins: a System Admin with the "System Admins" permission
+ * - Site Admins: a System Admin with the "Site Admins" permission
+ * - Multisite Clients: any System Admin
+ *
+ * The root account (id 1) and accounts of another kind are treated as not found.
+ * Usage: Gate::authorize('viewAny', [User::class, AccountKind::SiteAdmin]).
  */
 final class UserPolicy
 {
-    public function viewAny(User $actor): bool
+    public function viewAny(User $actor, AccountKind $kind): bool
     {
-        return $actor->isSystemAdmin() && $actor->hasPermission(SystemPermission::ManageSystemAdmins);
+        if (! $actor->isSystemAdmin()) {
+            return false;
+        }
+
+        return match ($kind) {
+            AccountKind::SystemAdmin => $actor->hasPermission(SystemPermission::ManageSystemAdmins),
+            AccountKind::SiteAdmin => $actor->hasPermission(SystemPermission::ManageSiteAdmins),
+            AccountKind::MultisiteClient => true,
+            AccountKind::Client => false,
+        };
+    }
+
+    public function create(User $actor, AccountKind $kind): bool
+    {
+        return $this->viewAny($actor, $kind);
     }
 
     public function view(User $actor, User $target): Response
     {
-        if (! $target->isSystemAdmin() || $target->isRoot()) {
+        $kind = $target->kind();
+
+        if ($kind === null || $kind === AccountKind::Client || $target->isRoot()) {
             return Response::denyAsNotFound();
         }
 
-        return $this->viewAny($actor) ? Response::allow() : Response::deny();
-    }
-
-    public function create(User $actor): bool
-    {
-        return $this->viewAny($actor);
+        return $this->viewAny($actor, $kind) ? Response::allow() : Response::deny();
     }
 
     public function update(User $actor, User $target): Response

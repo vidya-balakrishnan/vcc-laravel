@@ -44,5 +44,21 @@ class DatabaseSeeder extends Seeder
         User::factory()->systemAdmin()->count(12)->create(['site' => $atlanta->id]);
         User::factory()->systemAdmin()->ldap()->count(6)->create(['site' => $atlanta->id]);
         User::factory()->count(5)->create(['site' => $atlanta->id]);
+
+        $corporate = Site::query()->where('siteNum', '099')->firstOrFail();
+        User::factory()->siteAdmin()->count(6)->create(['site' => $atlanta->id]);
+        User::factory()->siteAdmin()->ldap()->count(3)->create(['site' => $corporate->id]);
+
+        foreach (['DDH3170', 'ZZ1'] as $index => $account) {
+            User::factory()->create([
+                'site' => $atlanta->id,
+                'multiSite' => true,
+                'siteList' => "{$atlanta->id},{$corporate->id}",
+                'account' => "{$account},CORP-{$index}",
+                'callLogs' => true,
+                'recordings' => true,
+                'onCall' => true,
+            ]);
+        }
     }
 }

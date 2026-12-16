@@ -6,11 +6,14 @@ namespace App\Providers;
 
 use App\Application\Contracts\DirectoryAuthenticator;
 use App\Application\Contracts\ReportingUserProvisioner;
+use App\Application\Contracts\SiteAccountDirectory;
 use App\Exceptions\ProtectedDatabaseException;
 use App\Infrastructure\Auth\VccUserProvider;
 use App\Infrastructure\ExternalServices\LdapDirectoryAuthenticator;
 use App\Infrastructure\ExternalServices\NullReportingUserProvisioner;
 use App\Infrastructure\ExternalServices\PentahoReportingUserProvisioner;
+use App\Infrastructure\Persistence\LegacySiteAccountDirectory;
+use App\Infrastructure\Security\LegacyCipher;
 use App\Infrastructure\Security\LegacyPasswordHasher;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Events\CommandStarting;
@@ -63,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
             logger: $app->make(LoggerInterface::class),
             timeoutSeconds: config()->integer('services.ldap.timeout'),
         ));
+
+        $this->app->singleton(LegacyCipher::class, static fn(): LegacyCipher => new LegacyCipher(config()->string('hashing.vcc.salt')));
+        $this->app->singleton(SiteAccountDirectory::class, LegacySiteAccountDirectory::class);
 
         // Pentaho sync stays off unless explicitly enabled, so local reviews never touch live reporting.
         $this->app->singleton(ReportingUserProvisioner::class, static fn(Application $app): ReportingUserProvisioner => config()->boolean('services.pentaho.enabled')

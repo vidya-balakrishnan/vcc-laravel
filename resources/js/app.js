@@ -58,3 +58,145 @@ document.querySelectorAll('[data-autodismiss]').forEach((el) => {
     setTimeout(() => el.classList.add('opacity-0', 'translate-y-1'), 5000);
     setTimeout(() => el.remove(), 5400);
 });
+
+// ---------------------------------------------------------------------------
+// Multisite client form: site/account pairs, permission-dependent sections, call types.
+// ---------------------------------------------------------------------------
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const permissionBox = (name) => document.querySelector(`[data-client-permission="${name}"]`);
+
+const syncPermissionSections = () => {
+    document.querySelectorAll('[data-show-with-permission]').forEach((section) => {
+        const enabled = permissionBox(section.dataset.showWithPermission)?.checked ?? false;
+        section.hidden = !enabled;
+    });
+};
+
+document.addEventListener('change', (event) => {
+    const name = event.target.dataset?.clientPermission;
+    if (!name) return;
+    // Recordings require call logs (same rule as the .NET form).
+    if (name === 'recordings' && event.target.checked) permissionBox('callLogs').checked = true;
+    if (name === 'callLogs' && !event.target.checked) permissionBox('recordings').checked = false;
+    syncPermissionSections();
+    if (name === 'dispatch' && event.target.checked) loadCallTypes();
+});
+
+const pairSection = document.querySelector('[data-site-accounts]');
+
+const currentPairs = () => [...document.querySelectorAll('[data-pair]')].map((row) => ({
+    site: row.querySelector('input[name$="[site]"]').value,
+    account: row.querySelector('input[name$="[account]"]').value,
+}));
+
+const renumberPairs = () => {
+    document.querySelectorAll('[data-pair]').forEach((row, index) => {
+        row.querySelectorAll('input[type=hidden]').forEach((input) => {
+            input.name = input.name.replace(/pairs\[\d+\]/, `pairs[${index}]`);
+        });
+    });
+    const empty = document.querySelector('[data-pair-empty]');
+    if (empty) empty.hidden = document.querySelectorAll('[data-pair]').length > 0;
+};
+
+async function loadCallTypes() {
+    const box = document.querySelector('[data-call-types]');
+    if (!box || box.hidden) return;
+    const list = box.querySelector('[data-call-type-list]');
+    const status = box.querySelector('[data-call-type-status]');
+    const checked = new Set([...list.querySelectorAll('input:checked')].map((i) => i.value));
+    const params = new URLSearchParams();
+    currentPairs().forEach((pair, i) => {
+        params.append(`pairs[${i}][site]`, pair.site);
+        params.append(`pairs[${i}][account]`, pair.account);
+    });
+    status.textContent = 'Loading call types…';
+    try {
+        const response = await fetch(`${box.dataset.callTypesUrl}?${params}`, { headers: { Accept: 'application/json' } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message);
+        const keep = [...list.querySelectorAll('input:checked')].filter((i) => !data.callTypes.some((c) => c.value === i.value));
+        list.innerHTML = data.callTypes.map((c) => `
+            <label class="flex items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" name="call_types[]" value="${escapeHtml(c.value)}" class="size-4 rounded accent-brand-600" ${checked.has(c.value) ? 'checked' : ''}>
+                ${escapeHtml(c.label)}
+            </label>`).join('');
+        keep.forEach((input) => list.append(input.closest('label')));
+        status.textContent = data.callTypes.length ? `${data.callTypes.length} call types available.` : 'These accounts have no call types.';
+    } catch (error) {
+        status.textContent = error.message || 'Call types could not be loaded.';
+    }
+}
+
+if (pairSection) {
+    const siteSelect = pairSection.querySelector('[data-pair-site]');
+    const accountInput = pairSection.querySelector('[data-pair-account]');
+    const options = pairSection.querySelector('datalist');
+    const addButton = pairSection.querySelector('[data-pair-add]');
+    const status = pairSection.querySelector('[data-pair-status]');
+    const list = pairSection.querySelector('[data-pair-list]');
+    let accounts = [];
+
+    siteSelect.addEventListener('change', async () => {
+        accounts = [];
+        options.innerHTML = '';
+        accountInput.value = '';
+        accountInput.disabled = addButton.disabled = !siteSelect.value;
+        if (!siteSelect.value) return;
+        status.textContent = 'Loading accounts…';
+        try {
+            const response = await fetch(pairSection.dataset.accountsUrl.replace('__SITE__', siteSelect.value), { headers: { Accept: 'application/json' } });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message);
+            accounts = data.accounts;
+            options.innerHTML = accounts.map((a) => `<option value="${escapeHtml(a.number)}">${escapeHtml(a.label)}</option>`).join('');
+            status.textContent = `${accounts.length} accounts at this site. Start typing to filter.`;
+        } catch (error) {
+            status.textContent = `${error.message || 'Accounts could not be loaded.'} You can still type an account number.`;
+        }
+        accountInput.focus();
+    });
+
+    addButton.addEventListener('click', () => {
+        const account = accountInput.value.trim();
+        if (!siteSelect.value || !account) return;
+        if (currentPairs().some((p) => p.site === siteSelect.value && p.account === account)) {
+            status.textContent = 'That site account is already in the list.';
+            return;
+        }
+        const name = accounts.find((a) => a.number === account)?.name ?? '';
+        const index = document.querySelectorAll('[data-pair]').length;
+        list.insertAdjacentHTML('beforeend', `
+            <li class="flex items-center gap-3 px-4 py-2.5 text-sm" data-pair>
+                <input type="hidden" name="pairs[${index}][site]" value="${escapeHtml(siteSelect.value)}">
+                <input type="hidden" name="pairs[${index}][account]" value="${escapeHtml(account)}">
+                <span class="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-600/20">${escapeHtml(siteSelect.selectedOptions[0].text)}</span>
+                <span class="font-mono text-slate-700">${escapeHtml(account)}</span>
+                <span class="truncate text-slate-500">${escapeHtml(name)}</span>
+                <button type="button" class="ml-auto rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600" data-pair-remove aria-label="Remove ${escapeHtml(account)}">✕</button>
+            </li>`);
+        renumberPairs();
+        accountInput.value = '';
+        status.textContent = `Added ${account}.`;
+        loadCallTypes();
+    });
+
+    accountInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            addButton.click();
+        }
+    });
+
+    list.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-pair-remove]');
+        if (!remove) return;
+        remove.closest('[data-pair]').remove();
+        renumberPairs();
+        loadCallTypes();
+    });
+
+    syncPermissionSections();
+    loadCallTypes();
+}

@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Requests\SystemUsers;
 
 use App\Application\DTOs\SystemUserData;
+use App\Domain\Users\AccountKind;
 use App\Domain\Users\SystemPermission;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Users\AccountRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 /**
- * Rules shared by the create and edit System User forms.
+ * Create and edit form of a System Admin (.NET AddSystemAdmin / EditSystemAdmin).
  */
-abstract class SystemUserRequest extends FormRequest
+final class SystemUserRequest extends AccountRequest
 {
     /**
      * @return array<string, mixed>
@@ -21,63 +22,61 @@ abstract class SystemUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'fname' => ['required', 'string', 'max:50'],
-            'lname' => ['required', 'string', 'max:50'],
-            'email' => ['required', 'string', 'email', 'max:100'],
-            'LDAP' => ['required', 'boolean'],
-            'password' => [
-                $this->passwordIsRequired() ? 'required' : 'nullable',
-                'exclude_if:LDAP,1',
-                'string',
-                'max:128',
-                'confirmed',
-                Password::min(8),
-            ],
+            ...parent::rules(),
             'permissions' => ['array'],
             'permissions.*' => ['string', 'distinct', Rule::enum(SystemPermission::class)],
         ];
     }
 
     /**
-     * @return array<string, string>
+     * @return list<callable(Validator): void>
      */
-    public function attributes(): array
+    public function after(): array
     {
-        return ['fname' => 'first name', 'lname' => 'last name', 'LDAP' => 'sign-in method'];
+        return [
+            function (Validator $validator): void {
+                $editingSelf = $this->target() !== null && $this->user()?->is($this->target()) === true;
+
+                if ($editingSelf && ! in_array(SystemPermission::ManageSystemAdmins, $this->permissions(), true)) {
+                    $validator->errors()->add('permissions', 'You cannot remove your own System Admins permission.');
+                }
+            },
+        ];
     }
 
     public function toData(): SystemUserData
     {
-        $usesDirectory = $this->boolean('LDAP');
+        $account = $this->accountDetails();
 
         return new SystemUserData(
-            firstName: $this->string('fname')->trim()->value(),
-            lastName: $this->string('lname')->trim()->value(),
-            email: $this->string('email')->trim()->value(),
-            usesDirectory: $usesDirectory,
-            password: $usesDirectory ? null : ($this->filled('password') ? $this->string('password')->value() : null),
+            firstName: $account->firstName,
+            lastName: $account->lastName,
+            email: $account->email,
+            usesDirectory: $account->usesDirectory,
+            password: $account->password,
             permissions: $this->permissions(),
-            username: $this->has('username') ? $this->string('username')->trim()->value() : null,
+            username: $this->target() === null ? $account->username : null,
         );
+    }
+
+    protected function kind(): AccountKind
+    {
+        return AccountKind::SystemAdmin;
+    }
+
+    protected function routeParameter(): string
+    {
+        return 'systemUser';
     }
 
     /**
      * @return list<SystemPermission>
      */
-    protected function permissions(): array
+    private function permissions(): array
     {
-        $values = $this->array('permissions');
-
         return array_values(array_filter(array_map(
             static fn(mixed $value): ?SystemPermission => is_string($value) ? SystemPermission::tryFrom($value) : null,
-            $values,
+            $this->array('permissions'),
         )));
-    }
-
-    abstract protected function passwordIsRequired(): bool;
-
-    protected function prepareForValidation(): void
-    {
-        $this->merge(['LDAP' => $this->boolean('LDAP'), 'permissions' => $this->input('permissions', [])]);
     }
 }

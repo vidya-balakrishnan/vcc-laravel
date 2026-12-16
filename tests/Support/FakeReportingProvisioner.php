@@ -14,6 +14,9 @@ final class FakeReportingProvisioner implements ReportingUserProvisioner
     /** @var list<array{0: string, 1: string, 2?: list<string>}> */
     public array $calls = [];
 
+    /** @var list<string> */
+    public array $roles = ['Answernet Default', 'PUB - Service Level', 'PUB - Export Messages', 'Internal Only'];
+
     /** @var array<string, string|null> username => last password sent to provision() */
     public array $provisionedPasswords = [];
 
@@ -56,5 +59,10 @@ final class FakeReportingProvisioner implements ReportingUserProvisioner
             static fn(array $call): string => $call[1],
             array_filter($this->calls, static fn(array $call): bool => $call[0] === $method),
         ));
+    }
+
+    public function availableRoles(): array
+    {
+        return $this->roles;
     }
 }

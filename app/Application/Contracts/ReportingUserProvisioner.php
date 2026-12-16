@@ -11,7 +11,7 @@ namespace App\Application\Contracts;
 interface ReportingUserProvisioner
 {
     /**
-     * Ensure the account exists and holds these roles. A null password leaves an
+     * Ensure the account exists and holds exactly these roles. A null password leaves an
      * existing account's password untouched (a new account gets a random one).
      *
      * @param  list<string>  $roles
@@ -24,4 +24,11 @@ interface ReportingUserProvisioner
     public function updatePassword(string $username, #[\SensitiveParameter] string $password): void;
 
     public function remove(string $username): void;
+
+    /**
+     * Role names that exist on the reporting server (empty when unavailable).
+     *
+     * @return list<string>
+     */
+    public function availableRoles(): array;
 }

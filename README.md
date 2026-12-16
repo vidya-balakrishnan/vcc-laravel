@@ -283,6 +283,31 @@ Covers System Admin accounts (`users.type = 3`). Site Admins and client users ar
 
 Fixes over .NET: server-side validation (.NET only validated in JavaScript), CSRF-safe deletes, a random placeholder password for LDAP accounts (.NET used the fixed `answernet`), Pentaho XML escaping, and failures logged instead of silently swallowed.
 
+### Site Admins (migrated from .NET `Admin/SiteAdmins`, `AddSiteAdmin`, `EditSiteAdmin`, `DeleteSiteAdmin`)
+
+Site Admins are `users.type = 2` accounts, each tied to one site. Access needs a System Admin with the *Site Admins* permission.
+
+- **List:** search, site filter and the site badge. Sites are eager-loaded; .NET lazy-loaded one site per row.
+- **Create:** saves `type=2, account='0', site, siteList=site`. Supports a portal password or network (LDAP) sign-in. Pentaho roles are `Answernet Default` plus that one site.
+- **Edit:** the site, details, sign-in method and password can change; the username is locked. Fixes over .NET:
+  - the Pentaho roles now follow a site change (the old site's role used to stay);
+  - `siteList` stays in step with the site (legacy lists with several entries are left untouched).
+- **Delete:** confirmation, CSRF-safe, removes the Pentaho user.
+
+### Multisite Clients (migrated from .NET `Admin/MultisiteClientUsers`, `AddMultisiteClientUser`, `EditMultisiteClientUser`)
+
+Multisite Clients are client accounts (`type = 1, multiSite = 1`) that see several site/account pairs. As in .NET, any System Admin can manage them.
+
+- **Site accounts:** stored in the legacy parallel columns `siteList` ("6,28") and `account` ("TAC-5735,1915…"), with the first site as the default `site` (`SiteAccountList`). Account suggestions come from the replication server's `accountList()` procedure (`SiteAccountDirectory`, cached for 10 minutes). If that server is unreachable, you can still type an account number.
+- **Permissions:** call logs, segment log, recordings (requires call logs), reports, on-call, agents and dispatch (`ClientPermission`).
+- **Reports:** Pentaho roles starting with `PUB - ` are stored in `reportList` ("…|…") and synced as the user's exact Pentaho roles.
+- **Dispatch call types:** read from each site's OpenAnswer database, through a runtime connection built from the `sites` row; the OA password is decrypted with `LegacyCipher`. They are stored in `callTypes` ("account:id|…") and validated against the chosen accounts.
+- **Fixes over .NET:**
+  - The Pentaho user is no longer deleted and re-created on every save; its roles are synced in place.
+  - SQL uses bound parameters.
+  - No `SET GLOBAL` on the shared server.
+  - Report roles and call types are cleared when their permission is off.
+
 ### Design system
 
 Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).

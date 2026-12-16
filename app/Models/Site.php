@@ -15,6 +15,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string|null $siteNum
  * @property string|null $siteName
+ * @property string|null $savccReplicationDatabase
+ * @property string|null $oaServer
+ * @property string|null $oaDatabase
+ * @property string|null $oaUser
+ * @property string|null $oaPass
  */
 #[Hidden(['xcallyPass', 'oaPass'])]
 class Site extends Model

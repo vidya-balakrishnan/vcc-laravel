@@ -2,11 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\MultisiteCallTypeController;
+use App\Http\Controllers\Admin\MultisiteClientController;
+use App\Http\Controllers\Admin\SiteAccountController;
+use App\Http\Controllers\Admin\SiteAdminController;
 use App\Http\Controllers\Admin\SystemUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
+
+/*
+| Each admin module only resolves its own kind of account; anything else is a 404.
+*/
+Route::bind('systemUser', fn(string $id): User => User::query()->manageableSystemAdmins()->findOrFail($id));
+Route::bind('siteAdmin', fn(string $id): User => User::query()->siteAdmins()->findOrFail($id));
+Route::bind('multisiteClient', fn(string $id): User => User::query()->multisiteClients()->findOrFail($id));
 
 Route::get('/', HomeController::class)->name('home');
 
@@ -20,6 +32,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
-        Route::resource('system-users', SystemUserController::class)->parameters(['system-users' => 'user']);
+        Route::resource('system-users', SystemUserController::class)->parameters(['system-users' => 'systemUser']);
+        Route::resource('site-admins', SiteAdminController::class)->parameters(['site-admins' => 'siteAdmin']);
+
+        Route::get('multisite-clients/call-types', MultisiteCallTypeController::class)->name('multisite-clients.call-types');
+        Route::resource('multisite-clients', MultisiteClientController::class)->parameters(['multisite-clients' => 'multisiteClient']);
+        Route::get('sites/{site}/accounts', SiteAccountController::class)->name('sites.accounts');
     });
 });

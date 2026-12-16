@@ -28,4 +28,9 @@ final readonly class NullReportingUserProvisioner implements ReportingUserProvis
     {
         $this->logger->info('Pentaho sync disabled: would remove {username}.', ['username' => $username]);
     }
+
+    public function availableRoles(): array
+    {
+        return [];
+    }
 }

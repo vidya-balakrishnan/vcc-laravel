@@ -25,6 +25,7 @@ it('creates a missing user, creates missing roles and assigns them', function ()
     Http::fake([
         'pentaho.test/pentaho/api/userroledao/users' => Http::response(['users' => ['someone']]),
         'pentaho.test/pentaho/api/userroledao/roles' => Http::response(['roles' => ['Answernet Default']]),
+        'pentaho.test/pentaho/api/userroledao/userRoles*' => Http::response(['roles' => []]),
         '*' => Http::response(),
     ]);
 
@@ -43,6 +44,7 @@ it('updates the password of an existing user only when one is given', function (
     Http::fake([
         '*/users' => Http::response(['users' => ['jdoe']]),
         '*/roles' => Http::response(['roles' => ['Answernet Default']]),
+        '*/userRoles*' => Http::response(['roles' => ['Answernet Default']]),
         '*' => Http::response(),
     ]);
 
@@ -52,6 +54,27 @@ it('updates the password of an existing user only when one is given', function (
     pentaho()->updatePassword('jdoe', 'New#Pass1');
     Http::assertSent(fn(Request $r): bool => str_ends_with($r->url(), '/updatePassword')
         && $r->body() === '<user><userName>jdoe</userName><password>New#Pass1</password></user>');
+});
+
+it('makes the user hold exactly the requested roles (the .NET portal never removed old ones)', function (): void {
+    Http::fake([
+        '*/users' => Http::response(['users' => ['jdoe']]),
+        '*/roles' => Http::response(['roles' => ['Answernet Default', '010 - Old Site', '062 - Atlanta']]),
+        '*/userRoles*' => Http::response(['roles' => ['Answernet Default', '010 - Old Site']]),
+        '*' => Http::response(),
+    ]);
+
+    pentaho()->provision('jdoe', null, ['Answernet Default', '062 - Atlanta']);
+
+    Http::assertSent(fn(Request $r): bool => str_contains($r->url(), '/removeRoleFromUser?userName=jdoe&roleNames=010%20-%20Old%20Site'));
+    Http::assertSent(fn(Request $r): bool => str_contains($r->url(), '/assignRoleToUser?userName=jdoe&roleNames=062%20-%20Atlanta'));
+    Http::assertNotSent(fn(Request $r): bool => str_contains($r->url(), 'roleNames=Answernet'));
+});
+
+it('lists the roles available on the reporting server', function (): void {
+    Http::fake(['*/roles' => Http::response(['roles' => ['PUB - Service Level', 'Answernet Default']])]);
+
+    expect(pentaho()->availableRoles())->toBe(['PUB - Service Level', 'Answernet Default']);
 });
 
 it('removes users', function (): void {

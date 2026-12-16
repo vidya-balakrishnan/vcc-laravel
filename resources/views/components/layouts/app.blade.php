@@ -4,8 +4,11 @@
     $navigation = [
         ['label' => 'Dashboard', 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'visible' => true],
     ];
+    $kind = \App\Domain\Users\AccountKind::class;
     $administration = [
-        ['label' => 'System Users', 'icon' => 'users', 'route' => 'admin.system-users.index', 'active' => 'admin.system-users.*', 'visible' => $user->can('viewAny', \App\Models\User::class)],
+        ['label' => 'System Users', 'icon' => 'shield', 'route' => 'admin.system-users.index', 'active' => 'admin.system-users.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::SystemAdmin])],
+        ['label' => 'Site Admins', 'icon' => 'users', 'route' => 'admin.site-admins.index', 'active' => 'admin.site-admins.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::SiteAdmin])],
+        ['label' => 'Multisite Clients', 'icon' => 'building', 'route' => 'admin.multisite-clients.index', 'active' => 'admin.multisite-clients.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::MultisiteClient])],
     ];
     $administration = array_filter($administration, fn ($item) => $item['visible']);
 @endphp

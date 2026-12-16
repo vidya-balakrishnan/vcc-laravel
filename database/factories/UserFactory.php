@@ -37,6 +37,13 @@ class UserFactory extends Factory
             'sites' => false,
             'systemAdmins' => false,
             'manuals' => false,
+            'callLogs' => false,
+            'segmentLog' => false,
+            'recordings' => false,
+            'reports' => false,
+            'onCall' => false,
+            'agents' => false,
+            'dispatch' => false,
         ];
     }
 

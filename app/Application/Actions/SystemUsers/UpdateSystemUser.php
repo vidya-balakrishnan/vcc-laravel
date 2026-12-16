@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Actions\SystemUsers;
 
+use App\Application\Actions\Users\ResolveReportingRoles;
 use App\Application\Contracts\ReportingUserProvisioner;
 use App\Application\DTOs\SystemUserData;
 use App\Models\User;

@@ -1,7 +1,7 @@
 <x-layouts.app title="System Users">
     <x-ui.page-header title="System Users" description="System Admin accounts and what each one is allowed to manage.">
         <x-slot:actions>
-            @can('create', \App\Models\User::class)
+            @can('create', [\App\Models\User::class, \App\Domain\Users\AccountKind::SystemAdmin])
                 <x-ui.button :href="route('admin.system-users.create')" icon="user-plus">New System User</x-ui.button>
             @endcan
         </x-slot:actions>

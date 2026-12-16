@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Infrastructure\Security;
 
 use Illuminate\Contracts\Hashing\Hasher;
-use InvalidArgumentException;
 
 /**
  * Password hasher compatible with the legacy .NET portal (Helpers/Crypto.cs).
@@ -19,23 +18,14 @@ use InvalidArgumentException;
  */
 final readonly class LegacyPasswordHasher implements Hasher
 {
-    /** Bytes of `IVa` in Helpers/Crypto.cs; used as the PBKDF2 password. */
-    private const string KEY_MATERIAL = "\x0b\x0c\x0d\x0e\x0f\x11\x11\x12\x13\x14\x0e\x16\x17";
-
-    private const string CIPHER = 'aes-128-cbc';
-
-    private string $key;
+    private LegacyCipher $cipher;
 
     public function __construct(
         string $salt,
         private bool $writeLegacy,
         private int $bcryptRounds = 12,
     ) {
-        if ($salt === '') {
-            throw new InvalidArgumentException('The legacy password salt (LEGACY_PASSWORD_SALT) is not configured.');
-        }
-
-        $this->key = hash_pbkdf2('sha1', self::KEY_MATERIAL, $salt, 1000, 16, true);
+        $this->cipher = new LegacyCipher($salt);
     }
 
     /**
@@ -96,11 +86,9 @@ final readonly class LegacyPasswordHasher implements Hasher
             || password_needs_rehash($hashedValue, PASSWORD_BCRYPT, ['cost' => $this->bcryptRounds]);
     }
 
-    private function encrypt(string $value): string
+    private function encrypt(#[\SensitiveParameter] string $value): string
     {
-        $cipherText = openssl_encrypt($value, self::CIPHER, $this->key, OPENSSL_RAW_DATA, $this->key);
-
-        return base64_encode((string) $cipherText);
+        return $this->cipher->encrypt($value);
     }
 
     private function isBcrypt(string $hashedValue): bool

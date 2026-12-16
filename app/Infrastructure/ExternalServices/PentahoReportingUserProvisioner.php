@@ -39,14 +39,53 @@ final readonly class PentahoReportingUserProvisioner implements ReportingUserPro
                 $this->setPassword($username, $password);
             }
 
-            $existingRoles = $this->listOf('roles');
-
-            foreach (array_diff($roles, $existingRoles) as $role) {
+            foreach (array_diff($roles, $this->listOf('roles')) as $role) {
                 $this->createRole($role);
             }
 
-            $this->send('PUT', 'assignRoleToUser?userName=' . rawurlencode($username) . '&roleNames=' . implode('%09', array_map(rawurlencode(...), $roles)));
+            $this->syncUserRoles($username, $roles);
         });
+    }
+
+    public function availableRoles(): array
+    {
+        try {
+            return $this->listOf('roles');
+        } catch (Throwable $e) {
+            $this->logger->error('Pentaho role list unavailable: {message}', ['message' => $e->getMessage()]);
+
+            return [];
+        }
+    }
+
+    /**
+     * Make the user hold exactly $roles: add the missing ones, remove the rest.
+     *
+     * @param  list<string>  $roles
+     */
+    private function syncUserRoles(string $username, array $roles): void
+    {
+        $current = $this->listOf('userRoles?userName=' . rawurlencode($username), 'roles');
+        $user = 'userName=' . rawurlencode($username) . '&roleNames=';
+
+        $remove = array_values(array_diff($current, $roles));
+        $add = array_values(array_diff($roles, $current));
+
+        if ($remove !== []) {
+            $this->send('PUT', 'removeRoleFromUser?' . $user . $this->roleNames($remove));
+        }
+
+        if ($add !== []) {
+            $this->send('PUT', 'assignRoleToUser?' . $user . $this->roleNames($add));
+        }
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function roleNames(array $roles): string
+    {
+        return implode('%09', array_map(rawurlencode(...), $roles));
     }
 
     public function updatePassword(string $username, #[\SensitiveParameter] string $password): void
@@ -93,9 +132,9 @@ final readonly class PentahoReportingUserProvisioner implements ReportingUserPro
     /**
      * @return list<string>
      */
-    private function listOf(string $collection): array
+    private function listOf(string $path, ?string $key = null): array
     {
-        $items = $this->send('GET', $collection)->json($collection, []);
+        $items = $this->send('GET', $path)->json($key ?? $path, []);
 
         $items = is_array($items) ? $items : [$items];
 

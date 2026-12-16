@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Users\AccountKind;
+use App\Domain\Users\CallTypeSelection;
+use App\Domain\Users\ClientPermission;
+use App\Domain\Users\SiteAccountList;
 use App\Domain\Users\SystemPermission;
 use App\Domain\Users\UserType;
 use Database\Factories\UserFactory;
@@ -34,12 +38,22 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property bool|null $sites
  * @property bool|null $systemAdmins
  * @property bool|null $manuals
+ * @property bool|null $callLogs
+ * @property bool|null $segmentLog
+ * @property bool|null $recordings
+ * @property bool|null $reports
+ * @property string|null $reportList
+ * @property bool|null $onCall
+ * @property bool|null $agents
+ * @property bool|null $dispatch
+ * @property string|null $callTypes
  * @property \Carbon\CarbonImmutable|null $modified
  * @property-read Site|null $homeSite
  */
 #[Fillable([
-    'username', 'password', 'fname', 'lname', 'email', 'type', 'account', 'site',
+    'username', 'password', 'fname', 'lname', 'email', 'type', 'account', 'site', 'multiSite', 'siteList',
     'LDAP', 'siteAdmins', 'sites', 'systemAdmins', 'manuals',
+    'callLogs', 'segmentLog', 'recordings', 'reports', 'reportList', 'onCall', 'agents', 'dispatch', 'callTypes',
 ])]
 #[Hidden(['password'])]
 class User extends Authenticatable
@@ -67,11 +81,42 @@ class User extends Authenticatable
         return $this->id === self::ROOT_ID;
     }
 
+    public function kind(): ?AccountKind
+    {
+        return AccountKind::of($this->type, $this->getAttributeOrNull('multiSite') === true);
+    }
+
     public function hasPermission(SystemPermission $permission): bool
     {
-        // Legacy rows hold NULL for "not granted"; unloaded columns are treated the same way.
-        return array_key_exists($permission->value, $this->getAttributes())
-            && $this->getAttribute($permission->value) === true;
+        return $this->getAttributeOrNull($permission->value) === true;
+    }
+
+    public function hasClientPermission(ClientPermission $permission): bool
+    {
+        return $this->getAttributeOrNull($permission->value) === true;
+    }
+
+    /**
+     * The site/account pairs of a multi-site client (legacy siteList + account columns).
+     */
+    public function siteAccounts(): SiteAccountList
+    {
+        return SiteAccountList::fromLegacy($this->siteList, $this->account);
+    }
+
+    public function callTypeSelection(): CallTypeSelection
+    {
+        return CallTypeSelection::fromLegacy($this->callTypes);
+    }
+
+    /**
+     * Pentaho report roles of a client (legacy reportList, "|" separated).
+     *
+     * @return list<string>
+     */
+    public function reportRoles(): array
+    {
+        return array_values(array_filter(array_map(trim(...), explode('|', (string) $this->reportList)), static fn(string $role): bool => $role !== ''));
     }
 
     public function fullName(): string
@@ -84,6 +129,14 @@ class User extends Authenticatable
         $initials = mb_substr((string) $this->fname, 0, 1) . mb_substr((string) $this->lname, 0, 1);
 
         return mb_strtoupper($initials !== '' ? $initials : mb_substr($this->username, 0, 2));
+    }
+
+    /**
+     * Legacy rows hold NULL for "not granted"; columns that were not selected are treated the same way.
+     */
+    private function getAttributeOrNull(string $key): mixed
+    {
+        return array_key_exists($key, $this->getAttributes()) ? $this->getAttribute($key) : null;
     }
 
     /**
@@ -103,6 +156,26 @@ class User extends Authenticatable
     protected function manageableSystemAdmins(Builder $query): void
     {
         $query->where('type', UserType::SystemAdmin->value)->where('id', '!=', self::ROOT_ID);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function siteAdmins(Builder $query): void
+    {
+        $query->where('type', UserType::SiteAdmin->value);
+    }
+
+    /**
+     * Client accounts that see several site/account pairs (the .NET "Multisite Clients").
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function multisiteClients(Builder $query): void
+    {
+        $query->where('type', UserType::Client->value)->where('multiSite', true);
     }
 
     /**
@@ -152,6 +225,13 @@ class User extends Authenticatable
             'sites' => 'boolean',
             'systemAdmins' => 'boolean',
             'manuals' => 'boolean',
+            'callLogs' => 'boolean',
+            'segmentLog' => 'boolean',
+            'recordings' => 'boolean',
+            'reports' => 'boolean',
+            'onCall' => 'boolean',
+            'agents' => 'boolean',
+            'dispatch' => 'boolean',
             'modified' => 'immutable_datetime',
         ];
     }
