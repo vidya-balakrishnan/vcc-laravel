@@ -64,17 +64,19 @@ Route::middleware('auth')->group(function (): void {
     Route::get('password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('password', [PasswordController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 
-    Route::get('minders', [MinderController::class, 'index'])->name('minders.index');
-    Route::resource('minders/system', SystemMinderController::class)->except('show')
-        ->names('minders.system')->parameters(['system' => 'systemMinder']);
-    Route::resource('minders/message', MessageMinderController::class)->except('show')
-        ->names('minders.message')->parameters(['message' => 'messageMinder'])->whereNumber('messageMinder');
+    Route::middleware('openanswer')->group(function (): void {
+        Route::get('minders', [MinderController::class, 'index'])->name('minders.index');
+        Route::resource('minders/system', SystemMinderController::class)->except('show')
+            ->names('minders.system')->parameters(['system' => 'systemMinder']);
+        Route::resource('minders/message', MessageMinderController::class)->except('show')
+            ->names('minders.message')->parameters(['message' => 'messageMinder'])->whereNumber('messageMinder');
 
-    Route::prefix('on-call')->name('on-call.')->group(function (): void {
-        Route::get('/', [OnCallController::class, 'index'])->name('index');
-        Route::resource('employees', EmployeeController::class)->except(['index', 'show'])->whereNumber('employee');
-        Route::resource('lists', CallListController::class)->except(['index', 'show'])->whereNumber('list');
-        Route::resource('lists.schedules', ScheduleController::class)->except(['index', 'show'])->whereNumber(['list', 'schedule']);
+        Route::prefix('on-call')->name('on-call.')->group(function (): void {
+            Route::get('/', [OnCallController::class, 'index'])->name('index');
+            Route::resource('employees', EmployeeController::class)->except(['index', 'show'])->whereNumber('employee');
+            Route::resource('lists', CallListController::class)->except(['index', 'show'])->whereNumber('list');
+            Route::resource('lists.schedules', ScheduleController::class)->except(['index', 'show'])->whereNumber(['list', 'schedule']);
+        });
     });
 
     Route::get('client-users/call-types', ClientUserCallTypeController::class)->name('client-users.call-types');

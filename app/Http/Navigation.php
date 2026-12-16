@@ -29,10 +29,12 @@ final class Navigation
      */
     public static function main(User $user): array
     {
+        $openAnswer = $user->homeSite?->hasOpenAnswer() === true;
+
         return self::visible([
             [$user->canViewCalls(), 'Calls', 'phone', 'calls.index', 'calls.*', 'Search the call log, read messages and play recordings.'],
-            [ResolveOnCallScope::allows($user), 'On-Call', 'clock', 'on-call.index', 'on-call.*', 'Employees, contacts and on-call lists for each DID.'],
-            [$user->isAdmin(), 'Minders', 'bell', 'minders.index', 'minders.*', 'Remind people about waiting messages and send scheduled announcements.'],
+            [$openAnswer && ResolveOnCallScope::allows($user), 'On-Call', 'clock', 'on-call.index', 'on-call.*', 'Employees, contacts and on-call lists for each DID.'],
+            [$openAnswer && $user->isAdmin(), 'Minders', 'bell', 'minders.index', 'minders.*', 'Remind people about waiting messages and send scheduled announcements.'],
             [$user->isAdmin() || $user->hasClientPermission(ClientPermission::Reports), 'Reports', 'chart', 'reports.index', 'reports.*', 'Open the Pentaho reports.'],
             [$user->can('viewAny', [User::class, AccountKind::Client]), 'Client Users', 'users', 'client-users.index', 'client-users.*', 'Client logins for the accounts at your site.'],
             [true, 'Tools', 'wrench', 'tools.index', 'tools.*', 'Manuals, training videos and VCQ monitors.'],

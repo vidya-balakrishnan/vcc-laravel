@@ -60,6 +60,15 @@ class Site extends Model
     }
 
     /**
+     * Whether the site has an OpenAnswer database; On-Call and Minders need one
+     * (.NET hid them when sites.oaDatabase was empty).
+     */
+    public function hasOpenAnswer(): bool
+    {
+        return trim((string) $this->oaDatabase) !== '';
+    }
+
+    /**
      * Accounts whose current site is this one.
      *
      * @return HasMany<User, $this>

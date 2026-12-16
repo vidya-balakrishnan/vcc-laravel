@@ -22,6 +22,15 @@ class SiteFactory extends Factory
             'siteName' => fake()->city(),
             'status' => 1,
             'tz' => 'US/Eastern',
+            'oaDatabase' => 'an062oa',
         ];
+    }
+
+    /**
+     * A site without an OpenAnswer database (On-Call and Minders are hidden there).
+     */
+    public function withoutOpenAnswer(): static
+    {
+        return $this->state(['oaDatabase' => null]);
     }
 }
