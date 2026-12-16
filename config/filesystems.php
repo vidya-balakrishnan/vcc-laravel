@@ -32,6 +32,16 @@ return [
 
     'disks' => [
 
+        // Manual PDFs. In production point MANUALS_PATH at the folder the .NET portal
+        // serves (VCC\_Docs) while both applications are live, so both see the same files.
+        'manuals' => [
+            'driver' => 'local',
+            'root' => env('MANUALS_PATH') ?: storage_path('app/manuals'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

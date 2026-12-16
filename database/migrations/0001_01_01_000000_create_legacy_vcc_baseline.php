@@ -7,7 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Baseline mirror of the existing VCC portal tables (vcc_portal dump, 2026-12-15).
+ * Baseline mirror of the existing VCC portal tables (vcc_portal dump, 2026-12-15):
+ * sites, users, manuals_category, manuals.
  *
  * The shared VCC database already contains these tables; it is the source of
  * truth and this migration must NEVER run against it (DB_PROTECTED blocks it).
@@ -100,10 +101,30 @@ return new class extends Migration {
 
             $table->foreign('site', 'users_ibfk_1')->references('id')->on('sites')->cascadeOnDelete();
         });
+
+        Schema::create('manuals_category', function (Blueprint $table): void {
+            $table->increments('anID');
+            $table->string('catName', 250)->nullable();
+            $table->integer('sort')->nullable()->index();
+        });
+
+        Schema::create('manuals', function (Blueprint $table): void {
+            $table->increments('anID');
+            $table->string('name', 100)->nullable();
+            $table->text('description')->nullable();
+            $table->string('fileName', 250)->nullable();
+            $table->integer('type')->nullable()->default(1)->index();
+            $table->integer('category')->nullable()->default(1)->index('FK_manuals_manuals_category');
+            $table->timestamp('modified')->nullable()->useCurrent();
+
+            $table->foreign('category', 'FK_manuals_manuals_category')->references('anID')->on('manuals_category');
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('manuals');
+        Schema::dropIfExists('manuals_category');
         Schema::dropIfExists('users');
         Schema::dropIfExists('sites');
     }

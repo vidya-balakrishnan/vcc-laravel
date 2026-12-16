@@ -8,7 +8,9 @@
     $administration = [
         ['label' => 'System Users', 'icon' => 'shield', 'route' => 'admin.system-users.index', 'active' => 'admin.system-users.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::SystemAdmin])],
         ['label' => 'Site Admins', 'icon' => 'users', 'route' => 'admin.site-admins.index', 'active' => 'admin.site-admins.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::SiteAdmin])],
-        ['label' => 'Multisite Clients', 'icon' => 'building', 'route' => 'admin.multisite-clients.index', 'active' => 'admin.multisite-clients.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::MultisiteClient])],
+        ['label' => 'Sites', 'icon' => 'building', 'route' => 'admin.sites.index', 'active' => 'admin.sites.*', 'visible' => $user->can('viewAny', \App\Models\Site::class)],
+        ['label' => 'Manuals', 'icon' => 'book', 'route' => 'admin.manuals.index', 'active' => ['admin.manuals.*', 'admin.manual-categories.*'], 'visible' => $user->can('viewAny', \App\Models\Manual::class)],
+        ['label' => 'Multisite Clients', 'icon' => 'id', 'route' => 'admin.multisite-clients.index', 'active' => 'admin.multisite-clients.*', 'visible' => $user->can('viewAny', [\App\Models\User::class, $kind::MultisiteClient])],
     ];
     $administration = array_filter($administration, fn ($item) => $item['visible']);
 @endphp

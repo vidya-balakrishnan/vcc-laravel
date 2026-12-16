@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Security;
 
+use App\Application\Contracts\SecretCipher;
 use InvalidArgumentException;
 
 /**
@@ -12,7 +13,7 @@ use InvalidArgumentException;
  *
  * AES-128-CBC, key = PBKDF2-SHA1(IVa bytes, salt, 1000 iterations), IV = key, base64.
  */
-final readonly class LegacyCipher
+final readonly class LegacyCipher implements SecretCipher
 {
     /** Bytes of `IVa` in Helpers/Crypto.cs; used as the PBKDF2 password. */
     private const string KEY_MATERIAL = "\x0b\x0c\x0d\x0e\x0f\x11\x11\x12\x13\x14\x0e\x16\x17";

@@ -200,3 +200,6 @@ if (pairSection) {
     syncPermissionSections();
     loadCallTypes();
 }
+
+// Re-open a dialog after a validation error inside it.
+document.querySelectorAll('dialog[data-open-on-load]').forEach((dialog) => dialog.showModal());

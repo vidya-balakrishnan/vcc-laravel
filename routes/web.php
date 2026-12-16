@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\ManualCategoryController;
+use App\Http\Controllers\Admin\ManualController;
+use App\Http\Controllers\Admin\MoveManualCategoryController;
 use App\Http\Controllers\Admin\MultisiteCallTypeController;
 use App\Http\Controllers\Admin\MultisiteClientController;
 use App\Http\Controllers\Admin\SiteAccountController;
 use App\Http\Controllers\Admin\SiteAdminController;
+use App\Http\Controllers\Admin\SiteController;
 use App\Http\Controllers\Admin\SystemUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ManualFileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +35,7 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('manuals/{manual}', ManualFileController::class)->name('manuals.open');
 
     Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::resource('system-users', SystemUserController::class)->parameters(['system-users' => 'systemUser']);
@@ -38,5 +44,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('multisite-clients/call-types', MultisiteCallTypeController::class)->name('multisite-clients.call-types');
         Route::resource('multisite-clients', MultisiteClientController::class)->parameters(['multisite-clients' => 'multisiteClient']);
         Route::get('sites/{site}/accounts', SiteAccountController::class)->name('sites.accounts');
+        Route::resource('sites', SiteController::class);
+
+        Route::resource('manuals', ManualController::class)->except('show');
+        Route::post('manual-categories/{manualCategory}/move', MoveManualCategoryController::class)->name('manual-categories.move');
+        Route::resource('manual-categories', ManualCategoryController::class)->only(['index', 'store', 'update', 'destroy']);
     });
 });

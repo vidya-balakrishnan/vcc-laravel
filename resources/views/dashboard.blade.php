@@ -16,6 +16,18 @@
                 </a>
             @endcan
         @endforeach
+        @foreach ([
+            [\App\Models\Site::class, 'admin.sites.index', 'building', 'Sites', 'Call-center sites and their database connections.'],
+            [\App\Models\Manual::class, 'admin.manuals.index', 'book', 'Manuals', 'Upload and organise the PDF guides shown in the portal.'],
+        ] as [$moduleModel, $moduleRoute, $moduleIcon, $moduleTitle, $moduleText])
+            @can('viewAny', $moduleModel)
+                <a href="{{ route($moduleRoute) }}" class="card group p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
+                    <span class="flex size-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100"><x-ui.icon :name="$moduleIcon" /></span>
+                    <h2 class="mt-4 font-semibold text-slate-900 group-hover:text-brand-700">{{ $moduleTitle }}</h2>
+                    <p class="mt-1 text-sm text-slate-500">{{ $moduleText }}</p>
+                </a>
+            @endcan
+        @endforeach
 
         <div class="card p-5">
             <span class="flex size-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><x-ui.icon name="id" /></span>

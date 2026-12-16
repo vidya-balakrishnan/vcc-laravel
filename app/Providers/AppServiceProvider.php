@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Application\Contracts\DirectoryAuthenticator;
 use App\Application\Contracts\ReportingUserProvisioner;
+use App\Application\Contracts\SecretCipher;
 use App\Application\Contracts\SiteAccountDirectory;
 use App\Exceptions\ProtectedDatabaseException;
 use App\Infrastructure\Auth\VccUserProvider;
@@ -68,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(LegacyCipher::class, static fn(): LegacyCipher => new LegacyCipher(config()->string('hashing.vcc.salt')));
+        $this->app->alias(LegacyCipher::class, SecretCipher::class);
         $this->app->singleton(SiteAccountDirectory::class, LegacySiteAccountDirectory::class);
 
         // Pentaho sync stays off unless explicitly enabled, so local reviews never touch live reporting.

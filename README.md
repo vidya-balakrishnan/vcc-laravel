@@ -308,6 +308,39 @@ Multisite Clients are client accounts (`type = 1, multiSite = 1`) that see sever
   - No `SET GLOBAL` on the shared server.
   - Report roles and call types are cleared when their permission is off.
 
+### Sites (migrated from .NET `Admin/Sites`, `AddSite`, `EditSite`, `DeleteSite`)
+
+System Admins with the **Edit Sites** permission manage the `sites` table: site number and name, Motion flag, and the XCally, OpenAnswer and replication connection details.
+
+- **Passwords** (`xcallyPass`, `oaPass`) are stored with the legacy cipher (`SecretCipher` → `LegacyCipher`), so .NET can still read them. They are never sent to the browser. Leave the box blank to keep the current one.
+- **URLs** get a trailing `/` automatically. A blank alternate recording URL means "same as the XCally URL", as in .NET.
+- **Delete** asks you to type the site number. It is refused while any client, Site Admin or Multisite Client still uses the site. System Admins on the site move to the first remaining site.
+- **Reporting roles:** after a save or delete, `SyncReportingRoles` re-provisions System Admins (all sites) and that site's Site Admins in Pentaho. It runs after the response is sent.
+- **Fixes over .NET:**
+  - .NET deleted every user on the site without warning; Laravel refuses instead.
+  - Decrypted passwords were placed in the edit page; they no longer are.
+  - A blank password field wiped the stored password; now it keeps it.
+  - The Add Site POST skipped the Edit Sites permission check; it is enforced now.
+
+### Manuals (migrated from .NET `Admin/Manuals`, `AddManual`, `EditManual`, `ManualCategories`, `ViewDocController`)
+
+System Admins with the **Manage Manuals** permission upload PDF manuals (`manuals`) and order their categories (`manuals_category`).
+
+- **Files** live on the private `manuals` disk. Set `MANUALS_PATH` to the folder holding the .NET `_Docs` PDFs; the default is `storage/app/manuals`. File names come from the title (`Client_Portal_Guide.pdf`), and `_2`, `_3`… is added instead of overwriting another manual's file. Only PDFs up to 20 MB are accepted.
+- **Opening** `/manuals/{id}` follows the ViewDoc audience rules:
+  - Clients: Clients and Everyone.
+  - Site Admins: Internal and Everyone.
+  - System Admins: Internal, Everyone and Leadership.
+  - Manual managers can preview every manual.
+  - Files are served inline as `application/pdf` with `nosniff`.
+- **Categories** can be renamed, moved up or down (legacy `NULL` or duplicate sort values are renumbered), and deleted only when empty.
+- **Fixes over .NET:**
+  - Any file type was accepted, and a file with the same title was overwritten; both are fixed.
+  - Replaced files were left on disk; they are now removed when no other manual uses them.
+  - Apostrophes were rewritten to backticks; they are kept now.
+  - Adding the first category crashed; it works now.
+  - Deleting a category that had manuals failed silently; it now shows an error.
+
 ### Design system
 
 Blade components live in `resources/views/components`: `layouts.app`, `layouts.guest`, `ui.button`, `ui.field`, `ui.badge`, `ui.alert`, `ui.avatar`, `ui.page-header`, `ui.confirm-dialog` and `ui.icon`. Tokens such as brand blue `#007cdb` are in `resources/css/app.css`. Build assets with `npm install && npm run build` (a built copy is included in `public/build`).
